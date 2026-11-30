@@ -10,7 +10,7 @@
 
 ## 1. Alcance y responsables
 
-- **Erika:** frontend y pantallas del socio, según el diseño de Figma: Login, Mi Membresía, Promos y Aforo.
+- **Erika:** frontend y pantallas del socio, según el diseño de Figma: Login, Mi Membresía, Promos, Aforo, Registrar socio y Perfil.
 - **José Carlos:** backend de usuarios y membresías; apoyo para conectar la app con la API. Preparó el cliente Axios de la app mientras espera los diseños.
 - **Paul:** backend de promociones y aforo, y base de datos según la división acordada.
 - **Equipo:** probar el flujo integrado del socio y acordar cualquier ajuste a los contratos de la API.
@@ -122,23 +122,48 @@ El alcance viene de [docs/cronograma.md](cronograma.md). El contrato compartido 
 **Commit:** `4d2fbf6` — *"Semana 3: Implementación de Accesos, Promos y Dueno (Paul)"*
 
 ---
-## 4.Avances del Proyecto – Diseño de Interfaces (UI/UX)
+## 4. Avances del Proyecto – Diseño de Interfaces (UI/UX)
 
-- **Responsable:** Erika Daniela
+- **Responsable:** Erika Daniela Verdugo Rodríguez
 - **Entregable:** Diseño de pantallas en Figma listas para implementación.
-- **Estado:** Completado
+- **Estado:** Completado (revisión final el 29 de noviembre de 2026)
+- **Archivo de Figma:** https://www.figma.com/design/4uWpHA8HcAKkDGmX9VR4f2/Lynx-Gym
 
-### Actividades realizadas
+### Pantallas (8 + 1 modal)
 
-- **Definición de estructura y flujos:** Organización de la navegación entre vistas para asegurar una experiencia de usuario clara e intuitiva.
-- **Diseño de pantallas principales:** Creación de las vistas completas (inicio, autenticación, paneles principales y formularios) adaptadas a los requerimientos del sistema.
-- **Sistema visual y guía de estilos:** Estandarización de paleta de colores, tipografías, márgenes e iconografía para mantener coherencia en toda la aplicación.
-- **Componentes reutilizables:** Diseño de botones, tarjetas, barras de navegación e inputs listos para trasladarse a componentes de código.
-- **Preparación para desarrollo (Handoff):** Configuración de medidas, espaciados y recursos exportables en Figma para facilitar la maquetación por parte del equipo de desarrollo.
+1. Login ("Acceso · Forma") — correo + contraseña, "¿Olvidaste tu contraseña?", botón "Iniciar Sesión".
+2. Mi Membresía ("Inicio · LYNX GYM") — "Hola, Alex", membresía activa, QR, vence en 22 días, aforo 28/60.
+3. Promos ("Promociones · LYNX GYM") — 3 tarjetas de promo.
+4. Recepción · Escáner QR — control de acceso, aforo en vivo, acceso permitido.
+5. Administración · Gestionar Membresía — asignar/renovar membresía.
+6. Promociones · Detalle de bienvenida — 25% en tu primer mes.
+7. Registrar socio — formulario (nombre, correo, contraseña, plan, promo).
+8. Perfil — datos del socio, membresía, cerrar sesión.
++ Modal "Acceso · Olvidaste tu contraseña" — ventanita "Consulta en recepción para recuperar tu acceso.", botón "Entendido".
+
+### Cambios aplicados en la revisión final (29 nov 2026)
+
+- Gestionar Membresía: fechas por contrato — "Fecha Inicio" dice "Hoy", "Fecha Expiración" dice "Automática", sin selectores manuales de fecha; texto de ayuda actualizado.
+- "¿Olvidaste tu contraseña?": modal con prototipo (clic abre la ventanita centrada, "Entendido" la cierra). No tiene endpoint: es solo informativa, el socio consulta en recepción.
+- Escáner: barra de navegación del trabajador — Escanear (activa) / Registrar / Promos, con los iconos correctos (regalo en Promos, persona en Registrar).
+- Sistema visual: tema oscuro, fuente Inter, fondo `#0c0e0d`, texto `#f2f4ee`, gris `#92988e`, tarjeta `#171b17`, rojo `#7c080a`, lima `#c4f36b`; pantallas de 390×844.
+- Archivo renombrado de "Sin título" a "Lynx Gym".
+
+### Lo que sigue siendo de ejemplo (se sustituye por datos de la API)
+
+- El QR es una imagen de demostración: la app debe dibujar el QR fijo real que viene de `GET /api/membresias/mia`.
+- Los textos de las promos son ejemplos: las promos reales vienen de `GET /api/promos`.
+- "Hola, Alex", el aforo y el vencimiento son datos de ejemplo.
+
+### Pendiente para Semana 4 (no de esta semana)
+
+- Pantalla Usuarios (lista) del administrador, como entrada a Gestionar Membresía.
+- Conexiones de prototipo de las pestañas del trabajador y del administrador.
+- Pantallas del dueño: Panel, Ventas, Usuarios y Promos.
 
 ## 5. Pendientes de Semana 3
 
-- [ ] Recibir/revisar los diseños de Figma y confirmar con Erika las pantallas y campos del flujo del socio.
+- [x] Recibir/revisar los diseños de Figma y confirmar con Erika las pantallas y campos del flujo del socio. Revisado y cerrado el 29 nov (8 pantallas + modal, ver §4).
 - [ ] Integrar el cliente Axios con Login, Mi Membresía, Promos y Aforo cuando estén disponibles las pantallas.
 - [ ] Configurar `.env.local` localmente con la IP correcta de la computadora; no subir ese archivo al repositorio.
 - [ ] Confirmar que la API pueda escucharse en la red local y probar la conexión desde Expo Go en un teléfono.
@@ -150,7 +175,7 @@ El alcance viene de [docs/cronograma.md](cronograma.md). El contrato compartido 
 
 ---
 
-## 5. Entregable esperado
+## 6. Entregable esperado
 
 Una app Expo conectada a la API que permita al socio iniciar sesión, consultar su membresía con QR fijo, vigencia y días restantes, ver promociones vigentes y consultar el aforo. El flujo debe probarse con la API y, cuando sea posible, desde Expo Go en un dispositivo.
 
