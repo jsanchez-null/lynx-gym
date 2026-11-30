@@ -50,14 +50,87 @@ El alcance viene de [docs/cronograma.md](cronograma.md). El contrato compartido 
 
 ---
 
-## 3. Pendientes de Semana 3
+## 3. Avance de Paul — 28 nov 2026
+
+### 3.1 Endpoints de Accesos y Aforo (RF05, RF07, RF08)
+
+- **Responsable:** Paul Urías Sámano.
+- Se creó `backend/Api/Controllers/AccesosController.cs` con 4 endpoints:
+  - `POST /api/accesos/check-in`: recibe `CheckInRequest` (`CodigoQr`), busca la membresía por QR, crea un registro en `Accesos` con `FechaHoraSalida = null` y devuelve `ApiResponse<AccesoDto>`.
+  - `POST /api/accesos/check-out`: recibe `CheckOutRequest` (`CodigoQr`), busca el acceso activo (sin salida) de esa membresía, registra `FechaHoraSalida = DateTime.UtcNow` y devuelve `ApiResponse<AccesoDto>`.
+  - `GET /api/accesos/activos`: devuelve `ApiResponse<List<AccesoDto>>` con todos los accesos que tienen `FechaHoraSalida` nula (socios dentro ahora).
+  - `GET /api/aforo`: devuelve `ApiResponse<int>` con el conteo de accesos activos (socios dentro ahora).
+- Se creó `backend/Api/Services/AccesosService.cs` con la interfaz `IAccesosService` y la implementación `AccesosService`:
+  - `CheckInAsync(codigoQr)`: valida que el QR exista, crea el acceso y lo persiste vía repositorio.
+  - `CheckOutAsync(codigoQr)`: busca el acceso abierto del QR, cierra la salida y actualiza vía repositorio.
+  - `GetActivosAsync()`: filtra accesos con salida nula y los mapea a `AccesoDto`.
+  - `GetAforoAsync()`: cuenta accesos con salida nula.
+- Se creó `backend/Api/Repositories/IAccesosRepository.cs` con la interfaz del repositorio:
+  - `GetByIdAsync(id)`, `AddAsync(acceso)`, `UpdateAsync(acceso)`, `GetMembresiaByQrAsync(codigoQr)`, `GetActivosAsync()`, `GetAforoAsync()`.
+- **DTOs nuevos:**
+  - `CheckOutRequest.cs`: request con `CodigoQr` (con `[Required]`).
+  - `AforoDto.cs`: contiene `SociosDentro` (int).
+
+### 3.2 CRUD de Promociones (RF06, RF11)
+
+- **Responsable:** Paul Urías Sámano.
+- Se creó `backend/Api/Controllers/PromosController.cs` con 4 endpoints:
+  - `GET /api/promos`: devuelve solo las promociones vigentes (`ApiResponse<List<PromoDto>>`).
+  - `POST /api/promos`: crea una nueva promoción y devuelve `ApiResponse<PromoDto>` con HTTP 201.
+  - `PUT /api/promos/{id}`: actualiza una promoción existente; devuelve 400 si no existe.
+  - `DELETE /api/promos/{id}`: elimina una promoción; devuelve 400 si no existe.
+- Se creó `backend/Api/Services/PromosService.cs` con la interfaz `IPromosService` y la implementación `PromosService`:
+  - `GetVigentesAsync()`: consulta el repositorio por promos vigentes y las mapea a `PromoDto`.
+  - `CrearAsync(dto)`: crea un `Promo` desde el DTO, lo persiste y devuelve el DTO con el Id asignado.
+  - `ActualizarAsync(id, dto)`: busca la promo por id, actualiza sus campos y persiste.
+  - `EliminarAsync(id)`: busca la promo por id y la elimina del repositorio.
+- Usa el `IPromoRepository` existente (creado por Jose en Semana 2) con métodos `GetVigentesAsync()`, `GetByIdAsync(id)`, `AddAsync(promo)`, `UpdateAsync(promo)`, `DeleteAsync(id)`.
+
+### 3.3 Panel del Dueño — Ventas (RF12)
+
+- **Responsable:** Paul Urías Sámano.
+- Se creó `backend/Api/Controllers/DuenoController.cs` con 1 endpoint:
+  - `GET /api/dueno/ventas?periodo=dia|semana|mes`: devuelve `ApiResponse<VentasResumenDto>` con el total de ventas del periodo, membresías activas y socios dentro.
+- Se creó `backend/Api/Services/DuenoService.cs` con la interfaz `IDuenoService` y la implementación `DuenoService`:
+  - `GetResumenAsync(periodo)`: consulta `IPagoRepository.GetTotalAsync(periodo)` para el monto total, `IMembresiaRepository.CountActivasAsync()` para membresías activas e `IAccesosRepository.CountActivosAsync()` para socios dentro.
+- **Dependencias:** requiere `IPagoRepository` (pendiente de implementación para SQL Server), `IMembresiaRepository` y `IAccesosRepository`.
+
+### 3.4 Pruebas unitarias
+
+- **Responsable:** Paul Urías Sámano.
+- Se creó el proyecto de pruebas `backend/Api.Tests/` con xUnit.
+- Se creó `backend/Api.Tests/AccesosServiceTests.cs`:
+  - `FakeAccesosRepository`: implementación en memoria del repositorio de accesos para pruebas, con una membresía de prueba (`CodigoQr = "QR123"`).
+  - `CheckIn_WithValidQr_ReturnsOkAndAddsAcceso`: verifica que un check-in con QR válido devuelve `Ok = true`, crea el acceso con `MembresiaId = 1` y el aforo sube a 1.
+  - `CheckOut_WithExistingAcceso_ClosesAcceso`: verifica que un check-out tras un check-in devuelve `Ok = true` y `FechaHoraSalida` no es nula.
+
+### 3.5 Resumen de archivos creados por Paul
+
+| Archivo | Tipo | Descripción |
+|---|---|---|
+| `Controllers/AccesosController.cs` | Controller | check-in, check-out, activos, aforo |
+| `Controllers/PromosController.cs` | Controller | CRUD de promociones |
+| `Controllers/DuenoController.cs` | Controller | Resumen de ventas del dueño |
+| `Services/AccesosService.cs` | Service + Interface | Lógica de accesos y aforo |
+| `Services/PromosService.cs` | Service + Interface | CRUD de promociones |
+| `Services/DuenoService.cs` | Service + Interface | Resumen de ventas |
+| `Repositories/IAccesosRepository.cs` | Interface | Contrato del repositorio de accesos |
+| `Models/DTOs/CheckOutRequest.cs` | DTO | Request para check-out |
+| `Models/DTOs/AforoDto.cs` | DTO | Socios dentro (int) |
+| `Api.Tests/AccesosServiceTests.cs` | Tests | Pruebas unitarias de AccesosService |
+
+**Commit:** `4d2fbf6` — *"Semana 3: Implementación de Accesos, Promos y Dueno (Paul)"*
+
+---
+
+## 4. Pendientes de Semana 3
 
 - [ ] Recibir/revisar los diseños de Figma y confirmar con Erika las pantallas y campos del flujo del socio.
 - [ ] Integrar el cliente Axios con Login, Mi Membresía, Promos y Aforo cuando estén disponibles las pantallas.
 - [ ] Configurar `.env.local` localmente con la IP correcta de la computadora; no subir ese archivo al repositorio.
 - [ ] Confirmar que la API pueda escucharse en la red local y probar la conexión desde Expo Go en un teléfono.
 - [ ] Verificar el flujo de autorización: rutas protegidas con JWT y respuestas visibles para errores 401/403 o falta de conexión.
-- [ ] Confirmar e integrar con Paul `GET /api/aforo`; al 29 de noviembre el endpoint de aforo no aparece entre los controladores implementados del repositorio.
+- [x] Confirmar e integrar con Paul `GET /api/aforo`; implementado en `AccesosController.cs` como `GET /api/aforo` → `ApiResponse<int>` (commit `4d2fbf6`).
 - [ ] Probar el recorrido completo: login → membresía y QR → promociones → aforo.
 - [ ] Corregir o acordar el estado de los errores TypeScript en `app/components/Themed.tsx` y repetir el chequeo de tipos.
 - [ ] Actualizar este documento conforme se completen tareas durante la semana.
