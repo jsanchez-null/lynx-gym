@@ -122,8 +122,21 @@ El alcance viene de [docs/cronograma.md](cronograma.md). El contrato compartido 
 **Commit:** `4d2fbf6` — *"Semana 3: Implementación de Accesos, Promos y Dueno (Paul)"*
 
 ---
+## 4.Avances del Proyecto – Diseño de Interfaces (UI/UX)
 
-## 4. Pendientes de Semana 3
+- **Responsable:** Erika Daniela
+- **Entregable:** Diseño de pantallas en Figma listas para implementación.
+- **Estado:** Completado
+
+### Actividades realizadas
+
+- **Definición de estructura y flujos:** Organización de la navegación entre vistas para asegurar una experiencia de usuario clara e intuitiva.
+- **Diseño de pantallas principales:** Creación de las vistas completas (inicio, autenticación, paneles principales y formularios) adaptadas a los requerimientos del sistema.
+- **Sistema visual y guía de estilos:** Estandarización de paleta de colores, tipografías, márgenes e iconografía para mantener coherencia en toda la aplicación.
+- **Componentes reutilizables:** Diseño de botones, tarjetas, barras de navegación e inputs listos para trasladarse a componentes de código.
+- **Preparación para desarrollo (Handoff):** Configuración de medidas, espaciados y recursos exportables en Figma para facilitar la maquetación por parte del equipo de desarrollo.
+
+## 5. Pendientes de Semana 3
 
 - [ ] Recibir/revisar los diseños de Figma y confirmar con Erika las pantallas y campos del flujo del socio.
 - [ ] Integrar el cliente Axios con Login, Mi Membresía, Promos y Aforo cuando estén disponibles las pantallas.
@@ -137,7 +150,7 @@ El alcance viene de [docs/cronograma.md](cronograma.md). El contrato compartido 
 
 ---
 
-## 4. Entregable esperado
+## 5. Entregable esperado
 
 Una app Expo conectada a la API que permita al socio iniciar sesión, consultar su membresía con QR fijo, vigencia y días restantes, ver promociones vigentes y consultar el aforo. El flujo debe probarse con la API y, cuando sea posible, desde Expo Go en un dispositivo.
 
