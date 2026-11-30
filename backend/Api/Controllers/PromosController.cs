@@ -1,11 +1,14 @@
 // -----------------------------------------------------------------------------
 // PromosController.cs – Paul (Semana 3)
 // -----------------------------------------------------------------------------
+using System.Security.Claims;
+using Api.Middleware;
 using Microsoft.AspNetCore.Mvc;
-using LynxGym.Api.Models.DTOs;
-using LynxGym.Api.Services;
+using Api.Models.DTOs;
+using Api.Services;
+using Microsoft.AspNetCore.Authorization;
 
-namespace LynxGym.Api.Controllers;
+namespace Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
@@ -28,16 +31,18 @@ public class PromosController : ControllerBase
 
     // POST /api/promos
     [HttpPost]
+    [Authorize(Roles = "trabajador,administrador")]
     public async Task<ActionResult<ApiResponse<PromoDto>>> Crear([FromBody] PromoDto dto)
     {
-        var result = await _service.CrearAsync(dto);
+        var result = await _service.CrearAsync(dto, GetCurrentUserId());
         if (!result.Ok)
             return BadRequest(result);
-        return CreatedAtAction(nameof(GetVigentes), new { id = result.Data?.Id }, result);
+        return StatusCode(StatusCodes.Status201Created, result);
     }
 
     // PUT /api/promos/{id}
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "trabajador,administrador")]
     public async Task<ActionResult<ApiResponse<PromoDto>>> Actualizar(int id, [FromBody] PromoDto dto)
     {
         var result = await _service.ActualizarAsync(id, dto);
@@ -48,11 +53,23 @@ public class PromosController : ControllerBase
 
     // DELETE /api/promos/{id}
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "trabajador,administrador")]
     public async Task<ActionResult<ApiResponse<object>>> Eliminar(int id)
     {
         var result = await _service.EliminarAsync(id);
         if (!result.Ok)
             return BadRequest(result);
         return Ok(result);
+    }
+
+    private int GetCurrentUserId()
+    {
+        var rawId = User.FindFirstValue("id") ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(rawId, out var userId))
+        {
+            throw new ApiException(StatusCodes.Status401Unauthorized, "Sesión no válida.");
+        }
+
+        return userId;
     }
 }

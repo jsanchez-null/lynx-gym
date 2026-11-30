@@ -72,4 +72,14 @@ public class InMemoryUsuarioRepository : IUsuarioRepository
             return Task.FromResult(usuario);
         }
     }
+
+    public Task DeleteByIdAsync(int id)
+    {
+        lock (_lock)
+        {
+            _usuarios.RemoveAll(usuario => usuario.Id == id);
+        }
+
+        return Task.CompletedTask;
+    }
 }

@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace LynxGym.Api.Models.DTOs;
+namespace Api.Models.DTOs;
 
 public class CheckOutRequest
 {

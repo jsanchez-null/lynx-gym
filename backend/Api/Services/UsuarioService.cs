@@ -41,13 +41,26 @@ public class UsuarioService
 
         var creado = await _usuarioRepo.CreateAsync(usuario);
 
-        return new UsuarioDto
-        {
-            Id = creado.Id,
-            Nombre = creado.Nombre,
-            Correo = creado.Correo,
-            Rol = creado.Rol,
-            Telefono = creado.Telefono
-        };
+        return ToDto(creado);
     }
+
+    public async Task<UsuarioDto> ObtenerPorIdAsync(int usuarioId)
+    {
+        var usuario = await _usuarioRepo.GetByIdAsync(usuarioId);
+        if (usuario is null)
+        {
+            throw new ApiException(StatusCodes.Status404NotFound, "No se encontró el usuario.");
+        }
+
+        return ToDto(usuario);
+    }
+
+    private static UsuarioDto ToDto(Usuario usuario) => new()
+    {
+        Id = usuario.Id,
+        Nombre = usuario.Nombre,
+        Correo = usuario.Correo,
+        Rol = usuario.Rol,
+        Telefono = usuario.Telefono
+    };
 }

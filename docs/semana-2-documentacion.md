@@ -21,7 +21,7 @@ Antes de iniciar con el código del backend de José Carlos, se definieron los s
 ## 2. Registro de avances
 
 ### 26 nov 2026 — Arranque del frontend con plantilla Expo Tabs (`app/`)
-- **Responsable:** José Carlos Sánchez Castro.
+- **Responsable del frontend:** Erika Daniela Verdugo Rodríguez.
 - **Qué se hizo:**
   - Se inicializó `app/` con la plantilla **Tabs** de Expo (`create-expo-app --template tabs`, con `expo-router` y TypeScript), pensada para probarse en **Expo Go** y contar con la barra de navegación inferior (*Bottom Tab Bar*) acorde a los diseños de referencia.
   - Se conservaron `app/README.md` y la estructura base de `app/src/`.

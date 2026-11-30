@@ -1,5 +1,6 @@
 using Api.Models.DTOs;
 using Api.Services;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -22,5 +23,19 @@ public class UsuariosController : ControllerBase
     {
         var creado = await _usuarioService.CrearSocioAsync(request);
         return StatusCode(StatusCodes.Status201Created, ApiResponse<UsuarioDto>.Success(creado));
+    }
+
+    [HttpGet("mia")]
+    [Authorize]
+    public async Task<ActionResult<ApiResponse<UsuarioDto>>> ObtenerMia()
+    {
+        var rawId = User.FindFirstValue("id") ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(rawId, out var usuarioId))
+        {
+            return Unauthorized(ApiResponse<UsuarioDto>.Fail("Sesión no válida. Vuelve a iniciar sesión."));
+        }
+
+        var usuario = await _usuarioService.ObtenerPorIdAsync(usuarioId);
+        return Ok(ApiResponse<UsuarioDto>.Success(usuario));
     }
 }

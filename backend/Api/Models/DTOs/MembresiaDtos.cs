@@ -6,7 +6,7 @@ public class CrearMembresiaRequest
     public string Tipo { get; set; } = ""; // "mensual" | "anual" | "familiar"
     public int? PromoId { get; set; }      // nulo = "sin promo"
     public decimal Monto { get; set; }
-    public string Metodo { get; set; } = ""; // "efectivo" | "transferencia"
+    public string Metodo { get; set; } = ""; // "efectivo" | "credito" | "debito" | "transferencia"
 }
 
 public class MembresiaDto

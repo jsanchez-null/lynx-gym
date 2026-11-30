@@ -8,7 +8,8 @@ namespace Api.Services;
 public class MembresiaService
 {
     private static readonly HashSet<string> TiposValidos = ["mensual", "anual", "familiar"];
-    private static readonly HashSet<string> MetodosValidos = ["efectivo", "transferencia"];
+    private static readonly HashSet<string> MetodosValidos =
+        ["efectivo", "credito", "debito", "transferencia"];
 
     private readonly IMembresiaRepository _membresiaRepo;
     private readonly IUsuarioRepository _usuarioRepo;

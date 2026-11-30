@@ -1,16 +1,16 @@
-using LynxGym.Api.Models;
-using LynxGym.Api.Models.DTOs;
-using LynxGym.Api.Repositories;
+using Api.Models;
+using Api.Models.DTOs;
+using Api.Repositories;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace LynxGym.Api.Services;
+namespace Api.Services;
 
 public interface IPromosService
 {
     Task<ApiResponse<List<PromoDto>>> GetVigentesAsync();
-    Task<ApiResponse<PromoDto>> CrearAsync(PromoDto dto);
+    Task<ApiResponse<PromoDto>> CrearAsync(PromoDto dto, int creadoPor);
     Task<ApiResponse<PromoDto>> ActualizarAsync(int id, PromoDto dto);
     Task<ApiResponse<object>> EliminarAsync(int id);
 }
@@ -26,7 +26,7 @@ public class PromosService : IPromosService
 
     public async Task<ApiResponse<List<PromoDto>>> GetVigentesAsync()
     {
-        var promos = await _repo.GetVigentesAsync();
+        var promos = await _repo.GetVigentesAsync(DateOnly.FromDateTime(DateTime.Today));
         var dtos = promos.Select(p => new PromoDto
         {
             Id = p.Id,
@@ -34,15 +34,18 @@ public class PromosService : IPromosService
             Descripcion = p.Descripcion,
             Descuento = p.Descuento,
             FechaInicio = p.FechaInicio,
-            FechaFin = p.FechaFin,
-            Estado = p.Estado,
-            CreadoPor = p.CreadoPor
+            FechaFin = p.FechaFin
         }).ToList();
         return new ApiResponse<List<PromoDto>> { Ok = true, Data = dtos };
     }
 
-    public async Task<ApiResponse<PromoDto>> CrearAsync(PromoDto dto)
+    public async Task<ApiResponse<PromoDto>> CrearAsync(PromoDto dto, int creadoPor)
     {
+        if (!EsValida(dto))
+        {
+            return ApiResponse<PromoDto>.Fail("Revisa el descuento y las fechas de la promoción.");
+        }
+
         var promo = new Promo
         {
             Titulo = dto.Titulo,
@@ -50,36 +53,57 @@ public class PromosService : IPromosService
             Descuento = dto.Descuento,
             FechaInicio = dto.FechaInicio,
             FechaFin = dto.FechaFin,
-            Estado = dto.Estado,
-            CreadoPor = dto.CreadoPor
+            Estado = ObtenerEstado(dto.FechaFin),
+            CreadoPor = creadoPor
         };
         await _repo.AddAsync(promo);
-        dto.Id = promo.Id;
-        return new ApiResponse<PromoDto> { Ok = true, Data = dto };
+        return ApiResponse<PromoDto>.Success(ToDto(promo));
     }
 
     public async Task<ApiResponse<PromoDto>> ActualizarAsync(int id, PromoDto dto)
     {
+        if (!EsValida(dto))
+        {
+            return ApiResponse<PromoDto>.Fail("Revisa el descuento y las fechas de la promoción.");
+        }
+
         var promo = await _repo.GetByIdAsync(id);
         if (promo == null)
-            return new ApiResponse<PromoDto> { Ok = false, Data = null, Error = "Promo no encontrada" };
+            return ApiResponse<PromoDto>.Fail("Promo no encontrada.");
         promo.Titulo = dto.Titulo;
         promo.Descripcion = dto.Descripcion;
         promo.Descuento = dto.Descuento;
         promo.FechaInicio = dto.FechaInicio;
         promo.FechaFin = dto.FechaFin;
-        promo.Estado = dto.Estado;
+        promo.Estado = ObtenerEstado(dto.FechaFin);
         await _repo.UpdateAsync(promo);
-        dto.Id = promo.Id;
-        return new ApiResponse<PromoDto> { Ok = true, Data = dto };
+        return ApiResponse<PromoDto>.Success(ToDto(promo));
     }
 
     public async Task<ApiResponse<object>> EliminarAsync(int id)
     {
         var promo = await _repo.GetByIdAsync(id);
         if (promo == null)
-            return new ApiResponse<object> { Ok = false, Error = "Promo no encontrada" };
+            return ApiResponse<object>.Fail("Promo no encontrada.");
         await _repo.DeleteAsync(id);
-        return new ApiResponse<object> { Ok = true };
+        return ApiResponse<object>.Success(new { });
     }
+
+    private static bool EsValida(PromoDto dto) =>
+        !string.IsNullOrWhiteSpace(dto.Titulo)
+        && dto.Descuento >= 0
+        && dto.FechaFin >= dto.FechaInicio;
+
+    private static string ObtenerEstado(DateOnly fechaFin) =>
+        fechaFin < DateOnly.FromDateTime(DateTime.Today) ? "vencida" : "vigente";
+
+    private static PromoDto ToDto(Promo promo) => new()
+    {
+        Id = promo.Id,
+        Titulo = promo.Titulo,
+        Descripcion = promo.Descripcion,
+        Descuento = promo.Descuento,
+        FechaInicio = promo.FechaInicio,
+        FechaFin = promo.FechaFin
+    };
 }

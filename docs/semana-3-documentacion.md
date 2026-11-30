@@ -4,14 +4,14 @@
 **Materia:** Programación de Dispositivos Móviles J303 — Ejercicio 19-20  
 **Fechas tentativas:** lunes 30 de noviembre – domingo 6 de diciembre de 2026  
 **Objetivo:** construir el flujo del socio: iniciar sesión, consultar membresía y QR, ver aforo y promociones, y conectar las pantallas con la API.  
-**Estado de este registro:** avance previo al inicio de la semana, actualizado el 29 de noviembre de 2026. La semana comienza el 30 de noviembre; los pendientes no se consideran terminados.
+**Estado de este registro:** actualizado el 30 de noviembre de 2026. Los pendientes no se consideran terminados.
 
 ---
 
 ## 1. Alcance y responsables
 
-- **Erika:** frontend y pantallas del socio, según el diseño de Figma: Login, Mi Membresía, Promos, Aforo, Registrar socio y Perfil.
-- **José Carlos:** backend de usuarios y membresías; apoyo para conectar la app con la API. Preparó el cliente Axios de la app mientras espera los diseños.
+- **Erika Daniela Verdugo Rodríguez:** responsable del frontend y las pantallas del socio según Figma: Login, Mi Membresía, Promos, Aforo, Registrar socio y Perfil, incluida la integración desde la app.
+- **José Carlos:** backend de usuarios y membresías; apoyo con contratos y endpoints para conectar el frontend con la API.
 - **Paul:** backend de promociones y aforo, y base de datos según la división acordada.
 - **Equipo:** probar el flujo integrado del socio y acordar cualquier ajuste a los contratos de la API.
 
@@ -23,7 +23,7 @@ El alcance viene de [docs/cronograma.md](cronograma.md). El contrato compartido 
 
 ### Cliente de API para React Native y Expo
 
-- **Responsable:** José Carlos Sánchez Castro.
+- **Responsable del frontend:** Erika Daniela Verdugo Rodríguez. José Carlos apoya con los contratos y endpoints del backend.
 - Se agregó Axios al proyecto y `expo-secure-store` para guardar el JWT de forma segura en iOS y Android.
 - Se creó `app/src/services/api.ts` con tipos para `ApiResponse`, login, usuario, membresía y promoción, y operaciones para:
   - iniciar sesión (`POST /api/auth/login`);
@@ -36,17 +36,42 @@ El alcance viene de [docs/cronograma.md](cronograma.md). El contrato compartido 
 - Se agregó `app/.env.example` con `EXPO_PUBLIC_API_URL` como ejemplo y se documentó cómo configurar la URL de desarrollo local en [app/README.md](../app/README.md). No se debe usar `localhost` desde un teléfono; hay que usar la IP local de la computadora que ejecuta la API.
 - Se registró el plugin `expo-secure-store` en `app/app.json`.
 
+### Implementación inicial del frontend — 30 nov 2026
+
+- Se revisó el frame de acceso directamente en Figma: mide 390 × 844 px y usa el fondo `#0C0E0D`. La implementación toma los colores y la fuente Inter del sistema visual documentado; las capturas se usaron solo como contraste visual.
+- Se creó la pantalla inicial de Login en `app/app/index.tsx`, conectada a `POST /api/auth/login`, con validación de campos, estado de envío, error visible y el modal informativo de recuperación de contraseña.
+- Se reemplazaron las pantallas de plantilla por Mi Membresía y Promos en `app/app/(tabs)/index.tsx` y `app/app/(tabs)/two.tsx`. Mi Membresía consulta `GET /api/membresias/mia`, genera el QR a partir del código fijo y consulta `GET /api/aforo`; Promos consulta `GET /api/promos`.
+- Se agregaron la navegación inferior de Inicio/Promos, los tokens visuales de Lynx Gym, la tipografía Inter y la generación del QR. Las pantallas incluyen estados de carga, error y reintento.
+- Se agregó la pestaña Perfil en `app/app/(tabs)/profile.tsx`, con datos del socio desde `GET /api/usuarios/mia`, su membresía desde `GET /api/membresias/mia` y la opción de cerrar sesión. La app cliente ahora expone `obtenerMiUsuario()` en `app/src/services/api.ts`.
+- Se corrigió `app/app/+html.tsx` para incluir los nodos de hidratación y estilos que Expo Router aporta al render web. También se corrigieron incompatibilidades de tipos preexistentes en `Themed.tsx` y `ExternalLink.tsx`.
+- Se completó Registro de socio en `app/app/register.tsx`: trabajador/administrador puede crear la cuenta, elegir plan y promo, registrar el monto realmente cobrado y seleccionar efectivo, crédito, débito o transferencia. El endpoint `POST /api/admin/socios` crea usuario, membresía, QR y pago dentro de una transacción.
+- Se agregó `app/app/prices.tsx` para que solo el administrador edite los precios base; el personal autorizado puede consultarlos al registrar. Los valores iniciales son $599 mensual, $4,599 anual y $899 familiar mensual. Los precios se persisten mediante `GET/PUT /api/precios`; las membresías históricas conservan el monto que se cobró en su momento.
+- El API valida y guarda los cuatro métodos de pago. Se actualizó `backend/Database/schema.sql` y se agregó la migración `backend/Database/migrations/20261130_add_pricing_and_payment_methods.sql` para bases existentes.
+
 ### Verificaciones realizadas
 
 - `npx expo install --check`: dependencias compatibles con el SDK instalado.
 - `npx expo config --type public`: configuración de Expo válida, incluyendo SecureStore.
+- `npx tsc --noEmit`: compilación de tipos de la app correcta, sin errores.
+- `npx expo export --platform web` y `npx expo export --platform ios`: exportaciones correctas; el bundle iOS se generó para Expo Go.
+- Validación visual en navegador a 390 × 844 px: Login, modal de recuperación, navegación a Inicio/Promos y validación de campos vacíos.
+- En la validación inicial, antes de levantar la API, las solicitudes del frontend a membresía, aforo y promociones recibieron conexión rechazada; los estados de error se mostraron correctamente. El login y el flujo integrado se verificaron posteriormente (ver “Verificación integrada”).
 - `dotnet build --no-restore` en `backend/Api`: compilación correcta, 0 errores y 0 advertencias.
 - Prueba local de la API en modo en memoria:
   - Login del socio de prueba: correcto.
   - `GET /api/membresias/mia`: correcto; devolvió membresía, QR y días restantes.
   - `GET /api/promos`: correcto; devolvió una promoción.
-- `npx tsc --noEmit` para la app no terminó correctamente por errores de tipos preexistentes en `app/components/Themed.tsx` (`props` no existe en los tipos de `Text` y `View`). Se debe resolver o confirmar con el equipo antes de usar el chequeo completo como validación final.
-- Estas pruebas fueron locales; todavía no prueban la conexión desde Expo Go en un teléfono ni el flujo desde pantallas.
+- Las pruebas directas de API anteriores no comprobaban por sí mismas la conexión desde Expo Go; la validación posterior desde Expo Web se registra en “Verificación integrada”.
+
+### Verificación integrada — 30 nov 2026
+
+- Se configuró `app/.env.local` con la IP local actual de la computadora (`192.168.100.170:5222`); el archivo está ignorado por Git y no debe subirse.
+- La API se ejecutó en modo en memoria, escuchando en `0.0.0.0:5222`. Desde Expo Web se verificó el inicio de sesión y el recorrido por Mi Membresía/QR, aforo y Promos con respuestas de la API.
+- Se verificaron los endpoints de check-in/check-out: el aforo subió a 1 y volvió a 0. También se comprobaron las respuestas 401 sin token y 403 al solicitar una ruta exclusiva de trabajador con una cuenta de socio.
+- El Perfil se abrió desde la navegación de la app y mostró los datos del usuario y su membresía consultados a la API.
+- `npx tsc --noEmit`: correcto tras integrar Perfil. `dotnet test --no-restore` en `backend/Api.Tests`: 4 pruebas superadas, 0 fallidas.
+- `dotnet test backend/Api.Tests --no-restore`: 12 pruebas superadas, incluidas altas, registro de los cuatro métodos, monto cobrado y actualización/validación de precios. Estas pruebas unitarias usan repositorios en memoria; no sustituyen la comprobación de integración SQL.
+- En un iPhone con Expo Go, conectado a la misma Wi-Fi, se abrió la app desde el servidor Expo (puerto 8082), se inició sesión y cargaron las pantallas con datos de la API. La API permanece en el puerto 5222; ambos puertos cumplen funciones distintas.
 
 ---
 
@@ -146,7 +171,7 @@ El alcance viene de [docs/cronograma.md](cronograma.md). El contrato compartido 
 - Gestionar Membresía: fechas por contrato — "Fecha Inicio" dice "Hoy", "Fecha Expiración" dice "Automática", sin selectores manuales de fecha; texto de ayuda actualizado.
 - "¿Olvidaste tu contraseña?": modal con prototipo (clic abre la ventanita centrada, "Entendido" la cierra). No tiene endpoint: es solo informativa, el socio consulta en recepción.
 - Escáner: barra de navegación del trabajador — Escanear (activa) / Registrar / Promos, con los iconos correctos (regalo en Promos, persona en Registrar).
-- Sistema visual: tema oscuro, fuente Inter, fondo `#0c0e0d`, texto `#f2f4ee`, gris `#92988e`, tarjeta `#171b17`, rojo `#7c080a`, lima `#c4f36b`; pantallas de 390×844.
+- Sistema visual: tema oscuro, fuente Inter, fondo `#0c0e0d`, texto `#f2f4ee`, gris `#92988e` y tarjeta `#171b17`. La paleta guinda de Figma se aplica por función: acento `#af090b`, acción primaria `#9f0608`, estado activo/borde `#7c080a` y superficies profundas `#2a0001`, con acentos dorados `#fc0`. Pantallas de 390×844.
 - Archivo renombrado de "Sin título" a "Lynx Gym".
 
 ### Lo que sigue siendo de ejemplo (se sustituye por datos de la API)
@@ -164,14 +189,20 @@ El alcance viene de [docs/cronograma.md](cronograma.md). El contrato compartido 
 ## 5. Pendientes de Semana 3
 
 - [x] Recibir/revisar los diseños de Figma y confirmar con Erika las pantallas y campos del flujo del socio. Revisado y cerrado el 29 nov (8 pantallas + modal, ver §4).
-- [ ] Integrar el cliente Axios con Login, Mi Membresía, Promos y Aforo cuando estén disponibles las pantallas.
-- [ ] Configurar `.env.local` localmente con la IP correcta de la computadora; no subir ese archivo al repositorio.
-- [ ] Confirmar que la API pueda escucharse en la red local y probar la conexión desde Expo Go en un teléfono.
-- [ ] Verificar el flujo de autorización: rutas protegidas con JWT y respuestas visibles para errores 401/403 o falta de conexión.
+- [x] Integrar y probar con la API el cliente Axios para Login, Mi Membresía/QR, Promos y Aforo desde Expo Web.
+- [x] Configurar `app/.env.local` con la IP local actual; no subir ese archivo al repositorio.
+- [x] Confirmar que la API puede escuchar en la interfaz de red local (`0.0.0.0:5222`).
+- [x] Probar desde un iPhone con Expo Go: conexión por Wi-Fi, inicio de sesión y carga de pantallas con datos de la API.
+- [x] Verificar autorización: JWT, respuesta 401 sin token y 403 al acceder como socio a una ruta exclusiva de trabajador.
+- [x] Implementar y probar Perfil con datos obtenidos de la API.
+- [x] Definir precios base y opciones de método de pago; la app solo registrará el pago, no lo procesará.
+- [x] Implementar Registrar socio con creación transaccional de usuario, membresía y pago.
+- [x] Implementar precios editables por administrador/dueño y persistencia SQL Server.
 - [x] Confirmar e integrar con Paul `GET /api/aforo`; implementado en `AccesosController.cs` como `GET /api/aforo` → `ApiResponse<int>` (commit `4d2fbf6`).
-- [ ] Probar el recorrido completo: login → membresía y QR → promociones → aforo.
-- [ ] Corregir o acordar el estado de los errores TypeScript en `app/components/Themed.tsx` y repetir el chequeo de tipos.
-- [ ] Actualizar este documento conforme se completen tareas durante la semana.
+- [x] Probar el recorrido integrado: login → membresía y QR → promociones → aforo.
+- [x] Corregir las incompatibilidades de tipos en `app/components/Themed.tsx` y `app/components/ExternalLink.tsx`; `npx tsc --noEmit` pasa.
+- [x] Actualizar este documento conforme se completen tareas durante la semana.
+- [ ] Aplicar la migración y validar los endpoints contra SQL Server. La instancia local `MSSQLSERVER` está instalada, pero al último intento seguía detenida; Windows negó iniciar el servicio desde esta sesión. El backend ya queda configurado para usar SQL Server por defecto.
 
 ---
 

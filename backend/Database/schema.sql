@@ -101,10 +101,23 @@ BEGIN
 END
 GO
 
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.indexes
+    WHERE object_id = OBJECT_ID('dbo.Accesos')
+      AND name = 'UX_Accesos_Membresia_Activo'
+)
+BEGIN
+    CREATE UNIQUE INDEX UX_Accesos_Membresia_Activo
+        ON dbo.Accesos (MembresiaId)
+        WHERE FechaHoraSalida IS NULL;
+END
+GO
+
 -- =============================================================================
 -- 5. PAGOS
 -- Función: Lleva el historial de pagos realizados en caja del gimnasio
--- (efectivo o transferencia) al asignar o renovar una membresía. Sirve para
+-- (efectivo, crédito, débito o transferencia) al asignar o renovar una membresía. Sirve para
 -- los reportes de ventas del dueño. La app solo registra el método, no cobra.
 -- Nota: No lleva PromoId; si hubo promo, se consulta en Membresias.PromoId.
 -- =============================================================================
@@ -115,12 +128,36 @@ BEGIN
         MembresiaId    INT            NOT NULL,
         Monto          DECIMAL(10, 2) NOT NULL CHECK (Monto >= 0),
         FechaPago      DATE           NOT NULL DEFAULT CAST(SYSUTCDATETIME() AS DATE),
-        Metodo         NVARCHAR(20)   NOT NULL CHECK (Metodo IN ('efectivo', 'transferencia')),
+        Metodo         NVARCHAR(20)   NOT NULL,
         RegistradoPor  INT            NOT NULL, -- Usuario (trabajador/admin) que registró el pago
 
+        CONSTRAINT CK_Pagos_Metodo CHECK (Metodo IN ('efectivo', 'credito', 'debito', 'transferencia')),
         CONSTRAINT FK_Pagos_Membresias FOREIGN KEY (MembresiaId)   REFERENCES dbo.Membresias(Id),
         CONSTRAINT FK_Pagos_Usuarios   FOREIGN KEY (RegistradoPor) REFERENCES dbo.Usuarios(Id)
     );
 END
+GO
+
+-- =============================================================================
+-- 6. PRECIOS DE MEMBRESÍA
+-- Función: Guarda los precios base editables por el administrador/dueño.
+-- El pago conserva el monto realmente cobrado, que puede diferir por promociones.
+-- =============================================================================
+IF OBJECT_ID('dbo.PreciosMembresia', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.PreciosMembresia (
+        Tipo   NVARCHAR(20)  NOT NULL PRIMARY KEY
+            CHECK (Tipo IN ('mensual', 'anual', 'familiar')),
+        Monto  DECIMAL(10, 2) NOT NULL CHECK (Monto > 0)
+    );
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.PreciosMembresia WHERE Tipo = 'mensual')
+    INSERT INTO dbo.PreciosMembresia (Tipo, Monto) VALUES ('mensual', 599.00);
+IF NOT EXISTS (SELECT 1 FROM dbo.PreciosMembresia WHERE Tipo = 'anual')
+    INSERT INTO dbo.PreciosMembresia (Tipo, Monto) VALUES ('anual', 4599.00);
+IF NOT EXISTS (SELECT 1 FROM dbo.PreciosMembresia WHERE Tipo = 'familiar')
+    INSERT INTO dbo.PreciosMembresia (Tipo, Monto) VALUES ('familiar', 899.00);
 GO
 

@@ -4,7 +4,7 @@
 **Materia:** Programación de Dispositivos Móviles J303 — Ejercicio 19-20
 **Estado:** Revisado con Paul el 25 nov 2026 y puesto en el Google Doc como Parte 3.2. Erika se sumó el 26 nov 2026 y quedó en el Doc (portada y Parte 3).
 **Fechas:** tentativas, contando 5 semanas desde el lunes 16 nov 2026 (Semana 1). La Semana 1 se está cerrando el 23-25 nov, así que la Semana 2 ya empezó en calendario; ajustar con Paul y con el profesor si les dan nuevas fechas.
-**Responsables:** acordado el 25 nov. El backend se divide entre Jose y Paul (ver "División del backend" abajo); el frontend (pantallas) lo hace Erika, desde el 26 nov.
+**Responsables:** acordado el 25 nov. El backend se divide entre Jose y Paul (ver "División del backend" abajo); Erika Daniela Verdugo Rodríguez es responsable del frontend desde el 26 nov.
 
 ---
 
@@ -33,12 +33,12 @@
 
 ## División del backend (acordado 25 nov)
 
-El frontend es lo más fácil y lo hace Erika, por pantallas y sin reparto rígido con el backend. El backend, que es lo más pesado, se divide por módulos, y cada quien hace su parte completa en las 3 capas (Controllers / Services / Repositories) para sus endpoints.
+Erika Daniela Verdugo Rodríguez es responsable del frontend, organizado por pantallas y coordinado con el backend. El backend se divide por módulos, y cada responsable trabaja sus endpoints en las 3 capas (Controllers / Services / Repositories).
 
 - **Jose — Autenticación, usuarios y membresías:** `Auth/` (login, JWT, roles, RF01, RF02), `Middleware/` (errores y respuestas estándar), y los endpoints de usuarios y membresías: `POST /api/auth/login`, `POST /api/usuarios`, `POST /api/admin/membresias`, `GET /api/membresias/mia` (RF03, RF04, RF09, RF10).
 - **Paul — Base de datos, accesos, promos y ventas:** crear las 5 tablas en SQL Server y sus relaciones (2.5: Usuarios, Membresias, Promos, Accesos, Pagos), y los endpoints de accesos y aforo (`POST /api/accesos/check-in`, `POST /api/accesos/check-out`, `GET /api/aforo`, `GET /api/accesos/activos`, RF05, RF07, RF08), promos (`GET /api/promos`, `POST / PUT / DELETE /api/promos/{id}`, RF06, RF11) y ventas del dueño (`GET /api/dueno/ventas`, `GET /api/dueno/resumen`, RF12).
 - **En común, primero (Semana 2):** acordar los Models/DTOs y el formato estándar de respuesta `{ ok, data, error }`, para que las dos mitades del backend encajen.
-- **Frontend (Erika):** Login, Mi Membresía, Promos, Aforo, Escáner, Gestión y Ventas; Jose y Paul la apoyan con la conexión a la API (`services/api.ts`, Axios + JWT) cuando terminen su parte del backend.
+- **Frontend (Erika Daniela Verdugo Rodríguez):** Login, Mi Membresía, Promos, Aforo, Escáner, Gestión y Ventas; Jose y Paul apoyan con contratos y endpoints para integrar la app con la API (`services/api.ts`, Axios + JWT).
 
 ## Semana 2 — Base: repo, base de datos y backend base
 
@@ -58,9 +58,9 @@ El frontend es lo más fácil y lo hace Erika, por pantallas y sin reparto rígi
 **Objetivo:** que un socio pueda entrar a la app, ver su membresía y su QR, y consultar aforo y promos.
 
 - Frontend React Native + Expo: Login (RF01), Mi Membresía con QR fijo, vigencia y días restantes (RF03, RF04), Aforo (RF05) y Lista de promos vigentes (RF06).
-- Registro de socio y membresía (RF09, RF10): plan mensual, anual o familiar, promo activa o "sin promo", pago en efectivo o transferencia (la app solo registra el método, no cobra).
+- Registro de socio y membresía (RF09, RF10): planes mensual, anual o familiar mensual con precios base de $599, $4,599 y $899, respectivamente. El administrador/dueño puede modificar esos precios; el trabajador registra el método usado (efectivo, crédito, débito o transferencia), pero la app no procesa pagos. El monto cobrado queda en el historial del pago.
 - Conectar las pantallas con la API (`services/api.ts`, Axios + JWT) y probar el flujo completo socio: login → membresía → QR → promos.
-- **Responsables:** frontend (pantallas del socio), **Erika**; backend de membresías y promos según la división de arriba (Jose membresías, Paul promos).
+- **Responsables:** frontend (pantallas del socio), **Erika Daniela Verdugo Rodríguez**; backend de membresías y promos según la división de arriba (Jose membresías, Paul promos).
 - **Entregable:** app con el flujo del socio funcionando contra la API.
 
 ## Semana 4 — Flujo del trabajador y del dueño
@@ -72,7 +72,7 @@ El frontend es lo más fácil y lo hace Erika, por pantallas y sin reparto rígi
 - Gestión de promos (RF11): crear, editar y eliminar promos, por Trabajador y Administrador.
 - Panel del dueño (RF12): ventas por tiempo (día, semana o mes), membresías activas y socios dentro, a partir de los pagos registrados en el gym.
 - Detalle de socio y membresía (RF04, RF09, RF10, RF12): plan, promo o "sin promo", último pago y accesos.
-- **Responsables:** backend de accesos, promos y ventas, **Paul**; frontend (escáner, gestión y panel del dueño), **Erika**.
+- **Responsables:** backend de accesos, promos y ventas, **Paul**; frontend (escáner, gestión y panel del dueño), **Erika Daniela Verdugo Rodríguez**.
 - **Entregable:** app completa de punta a punta: socio, trabajador y dueño.
 
 ## Semana 5 — Pruebas, correcciones y entrega final

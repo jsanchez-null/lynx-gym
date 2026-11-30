@@ -7,7 +7,7 @@ namespace Api.Repositories;
 /// <summary>
 /// Repositorio SQL Server para las tablas Membresias, Promos (lectura de título) y Pagos.
 /// </summary>
-public class SqlMembresiaRepository : IMembresiaRepository
+public class SqlMembresiaRepository : IMembresiaRepository, IPagoRepository
 {
     private readonly string _connectionString;
 
@@ -20,9 +20,9 @@ public class SqlMembresiaRepository : IMembresiaRepository
     public async Task<Membresia?> GetByUsuarioIdAsync(int usuarioId)
     {
         const string sql = """
-            SELECT id, usuario_id, tipo, promo_id, fecha_inicio, fecha_fin, estado, codigo_qr
+            SELECT Id, UsuarioId, Tipo, PromoId, FechaInicio, FechaFin, Estado, CodigoQr
             FROM Membresias
-            WHERE usuario_id = @UsuarioId;
+            WHERE UsuarioId = @UsuarioId;
             """;
 
         await using var conn = new SqlConnection(_connectionString);
@@ -49,9 +49,84 @@ public class SqlMembresiaRepository : IMembresiaRepository
         };
     }
 
+    public async Task<Membresia?> GetByCodigoQrAsync(string codigoQr)
+    {
+        const string sql = """
+            SELECT Id, UsuarioId, Tipo, PromoId, FechaInicio, FechaFin, Estado, CodigoQr
+            FROM Membresias
+            WHERE CodigoQr = @CodigoQr;
+            """;
+
+        await using var conn = new SqlConnection(_connectionString);
+        await using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.Add("@CodigoQr", SqlDbType.NVarChar, 100).Value = codigoQr;
+
+        await conn.OpenAsync();
+        await using var reader = await cmd.ExecuteReaderAsync();
+        if (!await reader.ReadAsync())
+        {
+            return null;
+        }
+
+        return new Membresia
+        {
+            Id = reader.GetInt32(0),
+            UsuarioId = reader.GetInt32(1),
+            Tipo = reader.GetString(2),
+            PromoId = reader.IsDBNull(3) ? null : reader.GetInt32(3),
+            FechaInicio = DateOnly.FromDateTime(reader.GetDateTime(4)),
+            FechaFin = DateOnly.FromDateTime(reader.GetDateTime(5)),
+            Estado = reader.GetString(6),
+            CodigoQr = reader.GetString(7)
+        };
+    }
+
+    public async Task<int> CountActivasAsync()
+    {
+        const string sql = """
+            SELECT COUNT(*)
+            FROM Membresias
+            WHERE Estado = 'activa' AND FechaFin >= @Hoy;
+            """;
+
+        await using var conn = new SqlConnection(_connectionString);
+        await using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.Add("@Hoy", SqlDbType.Date).Value =
+            DateOnly.FromDateTime(DateTime.Today).ToDateTime(TimeOnly.MinValue);
+
+        await conn.OpenAsync();
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync());
+    }
+
+    public async Task<decimal> GetTotalAsync(string periodo)
+    {
+        var hoy = DateOnly.FromDateTime(DateTime.Today);
+        var inicio = periodo switch
+        {
+            "dia" => hoy,
+            "semana" => hoy.AddDays(-(((int)hoy.DayOfWeek + 6) % 7)),
+            "mes" => new DateOnly(hoy.Year, hoy.Month, 1),
+            _ => throw new ArgumentOutOfRangeException(nameof(periodo), "Periodo no válido.")
+        };
+
+        const string sql = """
+            SELECT COALESCE(SUM(Monto), 0)
+            FROM Pagos
+            WHERE FechaPago >= @Inicio AND FechaPago <= @Fin;
+            """;
+
+        await using var conn = new SqlConnection(_connectionString);
+        await using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.Add("@Inicio", SqlDbType.Date).Value = inicio.ToDateTime(TimeOnly.MinValue);
+        cmd.Parameters.Add("@Fin", SqlDbType.Date).Value = hoy.ToDateTime(TimeOnly.MinValue);
+
+        await conn.OpenAsync();
+        return Convert.ToDecimal(await cmd.ExecuteScalarAsync());
+    }
+
     public async Task<string?> GetPromoTituloByIdAsync(int promoId)
     {
-        const string sql = "SELECT titulo FROM Promos WHERE id = @PromoId;";
+        const string sql = "SELECT Titulo FROM Promos WHERE Id = @PromoId;";
 
         await using var conn = new SqlConnection(_connectionString);
         await using var cmd = new SqlCommand(sql, conn);
@@ -70,7 +145,7 @@ public class SqlMembresiaRepository : IMembresiaRepository
 
         try
         {
-            const string findSql = "SELECT id, codigo_qr FROM Membresias WHERE usuario_id = @UsuarioId;";
+            const string findSql = "SELECT Id, CodigoQr FROM Membresias WHERE UsuarioId = @UsuarioId;";
             int? existingId = null;
             string? existingQr = null;
 
@@ -88,19 +163,19 @@ public class SqlMembresiaRepository : IMembresiaRepository
             if (existingId is null)
             {
                 const string insertSql = """
-                    INSERT INTO Membresias (usuario_id, tipo, promo_id, fecha_inicio, fecha_fin, estado, codigo_qr)
-                    OUTPUT INSERTED.id
+                    INSERT INTO Membresias (UsuarioId, Tipo, PromoId, FechaInicio, FechaFin, Estado, CodigoQr)
+                    OUTPUT INSERTED.Id
                     VALUES (@UsuarioId, @Tipo, @PromoId, @FechaInicio, @FechaFin, @Estado, @CodigoQr);
                     """;
 
                 await using var insertCmd = new SqlCommand(insertSql, conn, tx);
                 insertCmd.Parameters.Add("@UsuarioId", SqlDbType.Int).Value = membresia.UsuarioId;
-                insertCmd.Parameters.Add("@Tipo", SqlDbType.NVarChar, 30).Value = membresia.Tipo;
+                insertCmd.Parameters.Add("@Tipo", SqlDbType.NVarChar, 20).Value = membresia.Tipo;
                 insertCmd.Parameters.Add("@PromoId", SqlDbType.Int).Value = (object?)membresia.PromoId ?? DBNull.Value;
                 insertCmd.Parameters.Add("@FechaInicio", SqlDbType.Date).Value = membresia.FechaInicio.ToDateTime(TimeOnly.MinValue);
                 insertCmd.Parameters.Add("@FechaFin", SqlDbType.Date).Value = membresia.FechaFin.ToDateTime(TimeOnly.MinValue);
-                insertCmd.Parameters.Add("@Estado", SqlDbType.NVarChar, 30).Value = membresia.Estado;
-                insertCmd.Parameters.Add("@CodigoQr", SqlDbType.NVarChar, 120).Value = membresia.CodigoQr;
+                insertCmd.Parameters.Add("@Estado", SqlDbType.NVarChar, 20).Value = membresia.Estado;
+                insertCmd.Parameters.Add("@CodigoQr", SqlDbType.NVarChar, 100).Value = membresia.CodigoQr;
 
                 membresia.Id = Convert.ToInt32(await insertCmd.ExecuteScalarAsync());
             }
@@ -108,21 +183,21 @@ public class SqlMembresiaRepository : IMembresiaRepository
             {
                 const string updateSql = """
                     UPDATE Membresias
-                    SET tipo = @Tipo,
-                        promo_id = @PromoId,
-                        fecha_inicio = @FechaInicio,
-                        fecha_fin = @FechaFin,
-                        estado = @Estado
-                    WHERE id = @Id;
+                    SET Tipo = @Tipo,
+                        PromoId = @PromoId,
+                        FechaInicio = @FechaInicio,
+                        FechaFin = @FechaFin,
+                        Estado = @Estado
+                    WHERE Id = @Id;
                     """;
 
                 await using var updateCmd = new SqlCommand(updateSql, conn, tx);
                 updateCmd.Parameters.Add("@Id", SqlDbType.Int).Value = existingId.Value;
-                updateCmd.Parameters.Add("@Tipo", SqlDbType.NVarChar, 30).Value = membresia.Tipo;
+                updateCmd.Parameters.Add("@Tipo", SqlDbType.NVarChar, 20).Value = membresia.Tipo;
                 updateCmd.Parameters.Add("@PromoId", SqlDbType.Int).Value = (object?)membresia.PromoId ?? DBNull.Value;
                 updateCmd.Parameters.Add("@FechaInicio", SqlDbType.Date).Value = membresia.FechaInicio.ToDateTime(TimeOnly.MinValue);
                 updateCmd.Parameters.Add("@FechaFin", SqlDbType.Date).Value = membresia.FechaFin.ToDateTime(TimeOnly.MinValue);
-                updateCmd.Parameters.Add("@Estado", SqlDbType.NVarChar, 30).Value = membresia.Estado;
+                updateCmd.Parameters.Add("@Estado", SqlDbType.NVarChar, 20).Value = membresia.Estado;
                 await updateCmd.ExecuteNonQueryAsync();
 
                 membresia.Id = existingId.Value;
@@ -130,17 +205,20 @@ public class SqlMembresiaRepository : IMembresiaRepository
             }
 
             const string pagoSql = """
-                INSERT INTO Pagos (membresia_id, monto, fecha_pago, metodo, registrado_por)
-                OUTPUT INSERTED.id
+                INSERT INTO Pagos (MembresiaId, Monto, FechaPago, Metodo, RegistradoPor)
+                OUTPUT INSERTED.Id
                 VALUES (@MembresiaId, @Monto, @FechaPago, @Metodo, @RegistradoPor);
                 """;
 
             await using (var pagoCmd = new SqlCommand(pagoSql, conn, tx))
             {
                 pagoCmd.Parameters.Add("@MembresiaId", SqlDbType.Int).Value = membresia.Id;
-                pagoCmd.Parameters.Add("@Monto", SqlDbType.Decimal).Value = pago.Monto;
+                var monto = pagoCmd.Parameters.Add("@Monto", SqlDbType.Decimal);
+                monto.Precision = 10;
+                monto.Scale = 2;
+                monto.Value = pago.Monto;
                 pagoCmd.Parameters.Add("@FechaPago", SqlDbType.Date).Value = pago.FechaPago.ToDateTime(TimeOnly.MinValue);
-                pagoCmd.Parameters.Add("@Metodo", SqlDbType.NVarChar, 30).Value = pago.Metodo;
+                pagoCmd.Parameters.Add("@Metodo", SqlDbType.NVarChar, 20).Value = pago.Metodo;
                 pagoCmd.Parameters.Add("@RegistradoPor", SqlDbType.Int).Value = pago.RegistradoPor;
                 pago.Id = Convert.ToInt32(await pagoCmd.ExecuteScalarAsync());
                 pago.MembresiaId = membresia.Id;

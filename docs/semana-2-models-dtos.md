@@ -3,8 +3,8 @@
 **Proyecto:** Lynx Gym — Equipo LYNXWARE (Paul Urías Sámano y José Carlos Sánchez Castro)
 **Materia:** Programación de Dispositivos Móviles J303 — Ejercicio 19-20
 **Estado:** Borrador preparado el miércoles 25 de noviembre de 2026. No está en el Google Doc ni en GitHub. Es el primer paso en común de la Semana 2, acordado hoy 25 nov: antes de dividir el backend, acordar los Models/DTOs y el formato estándar de respuesta, para que las dos mitades encajen.
-**Fuentes:** Parte 2 del Doc — 2.3 (backend 3 capas, JWT, formato `{ ok, data, error }`), 2.4 (14 endpoints, RF01–RF12), 2.5 (ER y diccionario: Usuarios, Membresias, Promos, Accesos, Pagos), 2.6 (seguridad). Decisiones cerradas 23 nov: QR fijo, planes mensual/anual/familiar, promo activa o "sin promo" guardada en `Membresias.promo_id`, promo informativa en Pagos (Pagos NO lleva `promo_id`), pago en el gym en efectivo o transferencia, la app no cobra.
-**Reparto acordado 25 nov:** Jose — Auth/JWT, usuarios y membresías + Middleware de errores. Paul — BD, accesos/aforo, promos y ventas del dueño. Frontend entre los dos.
+**Fuentes:** Parte 2 del Doc — 2.3 (backend 3 capas, JWT, formato `{ ok, data, error }`), 2.4 (14 endpoints, RF01–RF12), 2.5 (ER y diccionario: Usuarios, Membresias, Promos, Accesos, Pagos), 2.6 (seguridad). Decisiones cerradas 23 nov: QR fijo, planes mensual/anual/familiar, promo activa o "sin promo" guardada en `Membresias.promo_id`, promo informativa en Pagos (Pagos NO lleva `promo_id`), pago en el gym y no desde la app. Actualización 30 nov: precios base de $599 mensual, $4,599 anual y $899 familiar mensual, editables por el administrador/dueño; métodos registrados: efectivo, crédito, débito o transferencia.
+**Reparto acordado 25 nov:** Jose — Auth/JWT, usuarios y membresías + Middleware de errores. Paul — BD, accesos/aforo, promos y ventas del dueño. Tras integrarse Erika Daniela Verdugo Rodríguez el 26 nov, quedó como responsable del frontend.
 
 ---
 
@@ -107,7 +107,7 @@ public class Pago
     public int MembresiaId { get; set; }
     public decimal Monto { get; set; }                // monto pagado en el gym (con el descuento ya aplicado en caja)
     public DateOnly FechaPago { get; set; }
-    public string Metodo { get; set; } = "";          // "efectivo" | "transferencia" — solo se indica, no se cobra en la app
+    public string Metodo { get; set; } = "";          // "efectivo" | "credito" | "debito" | "transferencia" — se registra, no se cobra en la app
     public int RegistradoPor { get; set; }            // FK -> Usuarios
     // OJO: Pagos NO lleva promo_id. Si la membresía fue con promo, se consulta en Membresias.PromoId.
 }
@@ -167,7 +167,7 @@ public class CrearMembresiaRequest
     public string Tipo { get; set; } = "";            // "mensual" | "anual" | "familiar"
     public int? PromoId { get; set; }                 // nulo = "sin promo"
     public decimal Monto { get; set; }                // monto pagado en el gym
-    public string Metodo { get; set; } = "";          // "efectivo" | "transferencia"
+    public string Metodo { get; set; } = ""; // "efectivo" | "credito" | "debito" | "transferencia"
 }
 
 // GET /api/membresias/mia — Mi tarjeta de membresía (RF03, RF04, socio dueño)

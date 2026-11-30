@@ -1,9 +1,8 @@
-using LynxGym.Api.Models;
-using LynxGym.Api.Models.DTOs;
-using LynxGym.Api.Repositories;
+using Api.Models.DTOs;
+using Api.Repositories;
 using System.Threading.Tasks;
 
-namespace LynxGym.Api.Services;
+namespace Api.Services;
 
 public interface IDuenoService
 {
@@ -25,11 +24,15 @@ public class DuenoService : IDuenoService
 
     public async Task<ApiResponse<VentasResumenDto>> GetResumenAsync(string periodo)
     {
-        // periodo: "dia", "semana", "mes"
+        if (periodo is not ("dia" or "semana" or "mes"))
+        {
+            return ApiResponse<VentasResumenDto>.Fail("Periodo no válido. Usa dia, semana o mes.");
+        }
+
         var total = await _pagoRepo.GetTotalAsync(periodo);
         var membresiasActivas = await _membRepo.CountActivasAsync();
         var sociosDentro = await _accesoRepo.CountActivosAsync();
         var resumen = new VentasResumenDto { Total = total, MembresiasActivas = membresiasActivas, SociosDentro = sociosDentro };
-        return new ApiResponse<VentasResumenDto> { Ok = true, Data = resumen };
+        return ApiResponse<VentasResumenDto>.Success(resumen);
     }
 }

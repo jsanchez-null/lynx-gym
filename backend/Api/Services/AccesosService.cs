@@ -1,10 +1,8 @@
-using LynxGym.Api.Models;
-using LynxGym.Api.Models.DTOs;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using Api.Models;
+using Api.Models.DTOs;
+using Api.Repositories;
 
-namespace LynxGym.Api.Services;
+namespace Api.Services;
 
 public interface IAccesosService
 {
@@ -16,7 +14,6 @@ public interface IAccesosService
 
 public class AccesosService : IAccesosService
 {
-    private static readonly List<Acceso> _accesos = new();
     private readonly IAccesosRepository _repo;
 
     public AccesosService(IAccesosRepository repo)
@@ -26,46 +23,73 @@ public class AccesosService : IAccesosService
 
     public async Task<ApiResponse<AccesoDto>> CheckInAsync(string codigoQr)
     {
-        // Busca la membresía por QR (simplificado: asumimos que existe una membresía con ese QR)
         var membresia = await _repo.GetMembresiaByQrAsync(codigoQr);
-        if (membresia == null)
-            return new ApiResponse<AccesoDto> { Ok = false, Data = null, Error = "Código QR no encontrado" };
+        if (membresia is null)
+        {
+            return ApiResponse<AccesoDto>.Fail("Código QR no encontrado.");
+        }
+
+        var activos = await _repo.GetActivosAsync();
+        if (activos.Any(acceso => acceso.MembresiaId == membresia.Id))
+        {
+            return ApiResponse<AccesoDto>.Fail("El socio ya tiene un acceso activo.");
+        }
 
         var acceso = new Acceso
         {
-            Id = _accesos.Count + 1,
             MembresiaId = membresia.Id,
-            FechaHoraEntrada = DateTime.UtcNow,
-            FechaHoraSalida = null
+            FechaHoraEntrada = DateTime.UtcNow
         };
-        _accesos.Add(acceso);
-        await _repo.AddAccesoAsync(acceso);
-        var dto = new AccesoDto { Id = acceso.Id, MembresiaId = acceso.MembresiaId, FechaHoraEntrada = acceso.FechaHoraEntrada, FechaHoraSalida = null };
-        return new ApiResponse<AccesoDto> { Ok = true, Data = dto };
+        try
+        {
+            await _repo.AddAsync(acceso);
+        }
+        catch (AccesoActivoException)
+        {
+            return ApiResponse<AccesoDto>.Fail("El socio ya tiene un acceso activo.");
+        }
+
+        return ApiResponse<AccesoDto>.Success(ToDto(acceso));
     }
 
     public async Task<ApiResponse<AccesoDto>> CheckOutAsync(string codigoQr)
     {
-        var acceso = _accesos.FirstOrDefault(a => a.FechaHoraSalida == null && _repo.GetMembresiaByIdAsync(a.MembresiaId).Result?.CodigoQr == codigoQr);
-        if (acceso == null)
-            return new ApiResponse<AccesoDto> { Ok = false, Data = null, Error = "No hay registro activo para ese QR" };
+        var membresia = await _repo.GetMembresiaByQrAsync(codigoQr);
+        if (membresia is null)
+        {
+            return ApiResponse<AccesoDto>.Fail("Código QR no encontrado.");
+        }
+
+        var acceso = (await _repo.GetActivosAsync())
+            .FirstOrDefault(item => item.MembresiaId == membresia.Id);
+        if (acceso is null)
+        {
+            return ApiResponse<AccesoDto>.Fail("No hay registro activo para ese QR.");
+        }
+
         acceso.FechaHoraSalida = DateTime.UtcNow;
-        await _repo.UpdateAccesoAsync(acceso);
-        var dto = new AccesoDto { Id = acceso.Id, MembresiaId = acceso.MembresiaId, FechaHoraEntrada = acceso.FechaHoraEntrada, FechaHoraSalida = acceso.FechaHoraSalida };
-        return new ApiResponse<AccesoDto> { Ok = true, Data = dto };
+        await _repo.UpdateAsync(acceso);
+
+        return ApiResponse<AccesoDto>.Success(ToDto(acceso));
     }
 
-    public Task<ApiResponse<List<AccesoDto>>> GetActivosAsync()
+    public async Task<ApiResponse<List<AccesoDto>>> GetActivosAsync()
     {
-        var activos = _accesos.Where(a => a.FechaHoraSalida == null)
-            .Select(a => new AccesoDto { Id = a.Id, MembresiaId = a.MembresiaId, FechaHoraEntrada = a.FechaHoraEntrada, FechaHoraSalida = null })
-            .ToList();
-        return Task.FromResult(new ApiResponse<List<AccesoDto>> { Ok = true, Data = activos });
+        var activos = await _repo.GetActivosAsync();
+        return ApiResponse<List<AccesoDto>>.Success(activos.Select(ToDto).ToList());
     }
 
-    public Task<ApiResponse<int>> GetAforoAsync()
+    public async Task<ApiResponse<int>> GetAforoAsync()
     {
-        int count = _accesos.Count(a => a.FechaHoraSalida == null);
-        return Task.FromResult(new ApiResponse<int> { Ok = true, Data = count });
+        var aforo = await _repo.GetAforoAsync();
+        return ApiResponse<int>.Success(aforo);
     }
+
+    private static AccesoDto ToDto(Acceso acceso) => new()
+    {
+        Id = acceso.Id,
+        MembresiaId = acceso.MembresiaId,
+        FechaHoraEntrada = acceso.FechaHoraEntrada,
+        FechaHoraSalida = acceso.FechaHoraSalida
+    };
 }

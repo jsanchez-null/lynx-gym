@@ -71,13 +71,29 @@ var useSqlServer = builder.Configuration.GetValue<bool>("Database:UseSqlServer")
 if (useSqlServer)
 {
     builder.Services.AddScoped<IUsuarioRepository, SqlUsuarioRepository>();
-    builder.Services.AddScoped<IMembresiaRepository, SqlMembresiaRepository>();
+    builder.Services.AddScoped<IRegistroSocioRepository, SqlRegistroSocioRepository>();
+    builder.Services.AddSingleton<IPrecioMembresiaRepository, SqlPrecioMembresiaRepository>();
+    builder.Services.AddSingleton<SqlMembresiaRepository>();
+    builder.Services.AddSingleton<IMembresiaRepository>(serviceProvider =>
+        serviceProvider.GetRequiredService<SqlMembresiaRepository>());
+    builder.Services.AddSingleton<IPagoRepository>(serviceProvider =>
+        serviceProvider.GetRequiredService<SqlMembresiaRepository>());
+    builder.Services.AddScoped<IAccesosRepository, SqlAccesosRepository>();
     builder.Services.AddScoped<IPromoRepository, SqlPromoRepository>();
 }
 else
 {
-    builder.Services.AddSingleton<IUsuarioRepository, InMemoryUsuarioRepository>();
-    builder.Services.AddSingleton<IMembresiaRepository, InMemoryMembresiaRepository>();
+    builder.Services.AddSingleton<InMemoryUsuarioRepository>();
+    builder.Services.AddSingleton<IUsuarioRepository>(serviceProvider =>
+        serviceProvider.GetRequiredService<InMemoryUsuarioRepository>());
+    builder.Services.AddSingleton<InMemoryMembresiaRepository>();
+    builder.Services.AddSingleton<IRegistroSocioRepository, InMemoryRegistroSocioRepository>();
+    builder.Services.AddSingleton<IPrecioMembresiaRepository, InMemoryPrecioMembresiaRepository>();
+    builder.Services.AddSingleton<IMembresiaRepository>(serviceProvider =>
+        serviceProvider.GetRequiredService<InMemoryMembresiaRepository>());
+    builder.Services.AddSingleton<IPagoRepository>(serviceProvider =>
+        serviceProvider.GetRequiredService<InMemoryMembresiaRepository>());
+    builder.Services.AddSingleton<IAccesosRepository, InMemoryAccesosRepository>();
     builder.Services.AddSingleton<IPromoRepository, InMemoryPromoRepository>();
 }
 
@@ -85,7 +101,12 @@ builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<UsuarioService>();
 builder.Services.AddScoped<MembresiaService>();
+builder.Services.AddScoped<RegistroSocioService>();
+builder.Services.AddScoped<PreciosMembresiaService>();
 builder.Services.AddScoped<PromoService>();
+builder.Services.AddScoped<IAccesosService, AccesosService>();
+builder.Services.AddScoped<IPromosService, PromosService>();
+builder.Services.AddScoped<IDuenoService, DuenoService>();
 
 var app = builder.Build();
 

@@ -8,20 +8,20 @@
 
 ## 1. Qué es Lynx Gym
 
-Aplicación para gimnasios que controla la membresía de los socios con un código QR fijo, muestra el aforo en tiempo real, las promos vigentes y la fecha de expiración de la membresía. El trabajador escanea el QR en recepción. El pago de la membresía se hace en el gym; la app solo registra el método (efectivo o transferencia) y consulta los datos.
+Aplicación para gimnasios que controla la membresía de los socios con un código QR fijo, muestra el aforo en tiempo real, las promos vigentes y la fecha de expiración de la membresía. El trabajador escanea el QR en recepción. El pago de la membresía se hace en el gym; la app registra el monto y el método usado (efectivo, crédito, débito o transferencia), pero no procesa el pago. Precios base acordados el 30 nov 2026: $599 mensual, $4,599 anual y $899 familiar mensual; el administrador/dueño puede modificarlos.
 
 ## 2. Roles
 
 - **Socio:** ve su QR, estado y fecha de expiración de su membresía, consulta el aforo y las promos.
 - **Trabajador (Recepción):** escanea QR para validar y registrar entradas y salidas, consulta vigencia, registra socios y crea promos.
-- **Administrador (dueño):** CRUD completo de socios y trabajadores, asigna y renueva membresías, publica promos y consulta ventas por tiempo, socios dentro y membresías activas.
+- **Administrador (dueño):** CRUD completo de socios y trabajadores, asigna y renueva membresías, configura precios base de los planes, publica promos y consulta ventas por tiempo, socios dentro y membresías activas.
 
 ## 3. Requerimientos (resumen)
 
 - **RF01** Login con correo y contraseña, con redirección por rol. **RF02** Control de acceso por roles (RBAC).
 - **RF03** Código QR único y fijo por socio. **RF04** Consulta de vigencia (estado, fecha de expiración, días restantes). **RF05** Aforo en tiempo real. **RF06** Promos vigentes.
 - **RF07** Escaneo QR y validación de acceso. **RF08** Registro de entrada/salida y actualización del aforo.
-- **RF09** CRUD de usuarios y trabajadores (Administrador); el Trabajador también puede registrar socios. **RF10** Asignar/renovar membresías: plan mensual, anual o familiar, con promo activa o "sin promo" guardada en la membresía. **RF11** CRUD de promos (Trabajador y Administrador). **RF12** Consulta de ventas y datos del dueño.
+- **RF09** CRUD de usuarios y trabajadores (Administrador); el Trabajador también puede registrar socios. **RF10** Asignar/renovar membresías: plan mensual, anual o familiar mensual, con promo activa o "sin promo" guardada en la membresía y método de pago registrado sin cobrar desde la app. Precios base editables por el Administrador. **RF11** CRUD de promos (Trabajador y Administrador). **RF12** Consulta de ventas y datos del dueño.
 - **RNF01** Seguridad: BCrypt, HTTPS, JWT con expiración. **RNF02** Escaneo + validación + aforo en ≤ 2 segundos. **RNF03** Usabilidad: QR, vigencia y aforo en máximo 2 toques. **RNF04** Mantenibilidad: código modular.
 
 ## 4. Arquitectura
@@ -36,4 +36,4 @@ Aplicación para gimnasios que controla la membresía de los socios con un códi
 
 Ver `docs/cronograma.md`. Semana 1: definición y arquitectura. Semana 2: repo, BD y backend base. Semana 3: app del socio. Semana 4: trabajador y dueño. Semana 5: pruebas y entrega final.
 
-**División del backend (acordado 25 nov):** Jose — autenticación/JWT, usuarios y membresías + Middleware. Paul — base de datos, accesos/aforo, promos y ventas del dueño. En común primero: Models/DTOs y formato estándar de respuesta (ver `docs/semana-2-models-dtos.md`). El frontend se hace entre los dos.
+**División del backend (acordado 25 nov):** Jose — autenticación/JWT, usuarios y membresías + Middleware. Paul — base de datos, accesos/aforo, promos y ventas del dueño. En común primero: Models/DTOs y formato estándar de respuesta (ver `docs/semana-2-models-dtos.md`). Tras integrarse Erika Daniela Verdugo Rodríguez al equipo el 26 nov, ella quedó como responsable del frontend; Jose y Paul apoyan la integración con sus contratos y endpoints.

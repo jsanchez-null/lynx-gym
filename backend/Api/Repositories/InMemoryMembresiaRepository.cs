@@ -5,7 +5,7 @@ namespace Api.Repositories;
 /// <summary>
 /// Repositorio en memoria para pruebas locales en Swagger antes de conectar SQL Server.
 /// </summary>
-public class InMemoryMembresiaRepository : IMembresiaRepository
+public class InMemoryMembresiaRepository : IMembresiaRepository, IPagoRepository
 {
     private readonly List<Membresia> _membresias =
     [
@@ -32,6 +32,44 @@ public class InMemoryMembresiaRepository : IMembresiaRepository
         lock (_lock)
         {
             return Task.FromResult(_membresias.FirstOrDefault(m => m.UsuarioId == usuarioId));
+        }
+    }
+
+    public Task<Membresia?> GetByCodigoQrAsync(string codigoQr)
+    {
+        lock (_lock)
+        {
+            return Task.FromResult(_membresias.FirstOrDefault(m =>
+                m.CodigoQr.Equals(codigoQr, StringComparison.Ordinal)));
+        }
+    }
+
+    public Task<int> CountActivasAsync()
+    {
+        var hoy = DateOnly.FromDateTime(DateTime.Today);
+        lock (_lock)
+        {
+            return Task.FromResult(_membresias.Count(m =>
+                m.Estado == "activa" && m.FechaFin >= hoy));
+        }
+    }
+
+    public Task<decimal> GetTotalAsync(string periodo)
+    {
+        var hoy = DateOnly.FromDateTime(DateTime.Today);
+        var inicio = periodo switch
+        {
+            "dia" => hoy,
+            "semana" => hoy.AddDays(-(((int)hoy.DayOfWeek + 6) % 7)),
+            "mes" => new DateOnly(hoy.Year, hoy.Month, 1),
+            _ => throw new ArgumentOutOfRangeException(nameof(periodo), "Periodo no válido.")
+        };
+
+        lock (_lock)
+        {
+            return Task.FromResult(_pagos
+                .Where(p => p.FechaPago >= inicio && p.FechaPago <= hoy)
+                .Sum(p => p.Monto));
         }
     }
 

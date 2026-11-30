@@ -2,13 +2,15 @@
 // DuenoController.cs – Paul (Semana 3)
 // -----------------------------------------------------------------------------
 using Microsoft.AspNetCore.Mvc;
-using LynxGym.Api.Models.DTOs;
-using LynxGym.Api.Services;
+using Api.Models.DTOs;
+using Api.Services;
+using Microsoft.AspNetCore.Authorization;
 
-namespace LynxGym.Api.Controllers;
+namespace Api.Controllers;
 
 [ApiController]
 [Route("api/dueno")]
+[Authorize(Roles = "administrador")]
 public class DuenoController : ControllerBase
 {
     private readonly IDuenoService _service;

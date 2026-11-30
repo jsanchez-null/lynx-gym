@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using LynxGym.Api.Models;
-using LynxGym.Api.Models.DTOs;
-using LynxGym.Api.Repositories;
-using LynxGym.Api.Services;
+using Api.Models;
+using Api.Models.DTOs;
+using Api.Repositories;
+using Api.Services;
 using Xunit;
 
-namespace LynxGym.Api.Tests;
+namespace Api.Tests;
 
 public class FakeAccesosRepository : IAccesosRepository
 {
@@ -40,6 +40,8 @@ public class FakeAccesosRepository : IAccesosRepository
     public Task<List<Acceso>> GetActivosAsync() => Task.FromResult(_accesos.FindAll(a => a.FechaHoraSalida == null));
 
     public Task<int> GetAforoAsync() => Task.FromResult(_accesos.FindAll(a => a.FechaHoraSalida == null).Count);
+
+    public Task<int> CountActivosAsync() => GetAforoAsync();
 }
 
 public class AccesosServiceTests
@@ -51,8 +53,8 @@ public class AccesosServiceTests
         var service = new AccesosService(repo);
         var response = await service.CheckInAsync("QR123");
         Assert.True(response.Ok);
-        Assert.NotNull(response.Data);
-        Assert.Equal(1, response.Data.MembresiaId);
+        var data = Assert.IsType<AccesoDto>(response.Data);
+        Assert.Equal(1, data.MembresiaId);
         // Ensure aforo count is 1
         var aforo = await service.GetAforoAsync();
         Assert.True(aforo.Ok);
@@ -67,6 +69,32 @@ public class AccesosServiceTests
         await service.CheckInAsync("QR123");
         var response = await service.CheckOutAsync("QR123");
         Assert.True(response.Ok);
-        Assert.NotNull(response.Data.FechaHoraSalida);
+        var data = Assert.IsType<AccesoDto>(response.Data);
+        Assert.NotNull(data.FechaHoraSalida);
+        Assert.Equal(0, (await service.GetAforoAsync()).Data);
+    }
+
+    [Fact]
+    public async Task CheckIn_WithUnknownQr_IsRejected()
+    {
+        var service = new AccesosService(new FakeAccesosRepository());
+
+        var response = await service.CheckInAsync("QR-INVALIDO");
+
+        Assert.False(response.Ok);
+        Assert.Null(response.Data);
+        Assert.Equal(0, (await service.GetAforoAsync()).Data);
+    }
+
+    [Fact]
+    public async Task CheckIn_WhenSocioIsAlreadyInside_DoesNotIncreaseAforo()
+    {
+        var service = new AccesosService(new FakeAccesosRepository());
+        await service.CheckInAsync("QR123");
+
+        var duplicate = await service.CheckInAsync("QR123");
+
+        Assert.False(duplicate.Ok);
+        Assert.Equal(1, (await service.GetAforoAsync()).Data);
     }
 }

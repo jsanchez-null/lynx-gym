@@ -20,9 +20,9 @@ public class SqlUsuarioRepository : IUsuarioRepository
     public async Task<Usuario?> GetByCorreoAsync(string correo)
     {
         const string sql = """
-            SELECT id, nombre, correo, contrasena_hash, rol, telefono, creado_en
+            SELECT Id, Nombre, Correo, ContrasenaHash, Rol, Telefono, CreadoEn
             FROM Usuarios
-            WHERE correo = @Correo;
+            WHERE Correo = @Correo;
             """;
 
         await using var conn = new SqlConnection(_connectionString);
@@ -37,9 +37,9 @@ public class SqlUsuarioRepository : IUsuarioRepository
     public async Task<Usuario?> GetByIdAsync(int id)
     {
         const string sql = """
-            SELECT id, nombre, correo, contrasena_hash, rol, telefono, creado_en
+            SELECT Id, Nombre, Correo, ContrasenaHash, Rol, Telefono, CreadoEn
             FROM Usuarios
-            WHERE id = @Id;
+            WHERE Id = @Id;
             """;
 
         await using var conn = new SqlConnection(_connectionString);
@@ -54,18 +54,18 @@ public class SqlUsuarioRepository : IUsuarioRepository
     public async Task<Usuario> CreateAsync(Usuario usuario)
     {
         const string sql = """
-            INSERT INTO Usuarios (nombre, correo, contrasena_hash, rol, telefono, creado_en)
-            OUTPUT INSERTED.id, INSERTED.creado_en
+            INSERT INTO Usuarios (Nombre, Correo, ContrasenaHash, Rol, Telefono, CreadoEn)
+            OUTPUT INSERTED.Id, INSERTED.CreadoEn
             VALUES (@Nombre, @Correo, @ContrasenaHash, @Rol, @Telefono, SYSUTCDATETIME());
             """;
 
         await using var conn = new SqlConnection(_connectionString);
         await using var cmd = new SqlCommand(sql, conn);
-        cmd.Parameters.Add("@Nombre", SqlDbType.NVarChar, 150).Value = usuario.Nombre;
+        cmd.Parameters.Add("@Nombre", SqlDbType.NVarChar, 120).Value = usuario.Nombre;
         cmd.Parameters.Add("@Correo", SqlDbType.NVarChar, 150).Value = usuario.Correo;
         cmd.Parameters.Add("@ContrasenaHash", SqlDbType.NVarChar, 255).Value = usuario.ContrasenaHash;
-        cmd.Parameters.Add("@Rol", SqlDbType.NVarChar, 30).Value = usuario.Rol;
-        cmd.Parameters.Add("@Telefono", SqlDbType.NVarChar, 30).Value = (object?)usuario.Telefono ?? DBNull.Value;
+        cmd.Parameters.Add("@Rol", SqlDbType.NVarChar, 20).Value = usuario.Rol;
+        cmd.Parameters.Add("@Telefono", SqlDbType.NVarChar, 20).Value = (object?)usuario.Telefono ?? DBNull.Value;
 
         await conn.OpenAsync();
         await using var reader = await cmd.ExecuteReaderAsync();
