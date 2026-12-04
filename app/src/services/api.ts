@@ -87,6 +87,23 @@ export interface PromoDto {
   fechaFin: string;
 }
 
+export type PromoRequest = Omit<PromoDto, 'id'>;
+
+export type PeriodoVentas = 'dia' | 'semana' | 'mes';
+
+export interface VentasResumenDto {
+  total: number;
+  membresiasActivas: number;
+  sociosDentro: number;
+}
+
+export interface AccesoDto {
+  id: number;
+  membresiaId: number;
+  fechaHoraEntrada: string;
+  fechaHoraSalida: string | null;
+}
+
 const api = axios.create({
   baseURL: process.env.EXPO_PUBLIC_API_URL,
   timeout: 10000,
@@ -192,6 +209,47 @@ export async function obtenerAforo(): Promise<number> {
 
 export async function obtenerPromosVigentes(): Promise<PromoDto[]> {
   const response = await api.get<ApiResponse<PromoDto[]>>('/api/promos');
+  return unwrapResponse(response);
+}
+
+export async function crearPromo(request: PromoRequest): Promise<PromoDto> {
+  const response = await api.post<ApiResponse<PromoDto>>('/api/promos', request);
+  return unwrapResponse(response);
+}
+
+export async function actualizarPromo(
+  id: number,
+  request: PromoRequest,
+): Promise<PromoDto> {
+  const response = await api.put<ApiResponse<PromoDto>>(`/api/promos/${id}`, request);
+  return unwrapResponse(response);
+}
+
+export async function eliminarPromo(id: number): Promise<void> {
+  const response = await api.delete<ApiResponse<object>>(`/api/promos/${id}`);
+  unwrapResponse(response);
+}
+
+export async function registrarCheckIn(codigoQr: string): Promise<AccesoDto> {
+  const response = await api.post<ApiResponse<AccesoDto>>('/api/accesos/check-in', {
+    codigoQr,
+  });
+  return unwrapResponse(response);
+}
+
+export async function registrarCheckOut(codigoQr: string): Promise<AccesoDto> {
+  const response = await api.post<ApiResponse<AccesoDto>>('/api/accesos/check-out', {
+    codigoQr,
+  });
+  return unwrapResponse(response);
+}
+
+export async function obtenerVentasResumen(
+  periodo: PeriodoVentas,
+): Promise<VentasResumenDto> {
+  const response = await api.get<ApiResponse<VentasResumenDto>>('/api/dueno/ventas', {
+    params: { periodo },
+  });
   return unwrapResponse(response);
 }
 

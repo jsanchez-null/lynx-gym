@@ -12,9 +12,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Brand } from '@/constants/Brand';
 import {
   obtenerMensajeError,
+  obtenerMiUsuario,
   obtenerPromosVigentes,
   type PromoDto,
+  type UsuarioDto,
 } from '@/src/services/api';
+import PromoManagerScreen from '@/src/screens/PromoManagerScreen';
 
 function formatDate(value: string): string {
   const date = new Date(value);
@@ -28,7 +31,59 @@ function formatDate(value: string): string {
   });
 }
 
-export default function PromosScreen() {
+export default function PromotionsRoute() {
+  const [rol, setRol] = useState<UsuarioDto['rol'] | null>(null);
+  const [errorRol, setErrorRol] = useState<string | null>(null);
+  const [cargandoRol, setCargandoRol] = useState(true);
+
+  const cargarRol = useCallback(async () => {
+    setCargandoRol(true);
+    setErrorRol(null);
+    try {
+      const usuario = await obtenerMiUsuario();
+      setRol(usuario.rol);
+    } catch (requestError) {
+      setErrorRol(obtenerMensajeError(requestError));
+    } finally {
+      setCargandoRol(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void cargarRol();
+  }, [cargarRol]);
+
+  if (cargandoRol) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <View style={styles.loading}>
+          <ActivityIndicator color={Brand.burgundy} />
+          <Text style={styles.loadingText}>Cargando promociones...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (errorRol || !rol) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <View style={styles.messageCard}>
+          <Text style={styles.messageTitle}>No pudimos validar tu sesión</Text>
+          <Text style={styles.messageText}>
+            {errorRol ?? 'No se encontró el rol de tu cuenta.'}
+          </Text>
+          <Pressable onPress={() => void cargarRol()} style={styles.retryButton}>
+            <Text style={styles.retryText}>Intentar de nuevo</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return rol === 'socio' ? <PublicPromosScreen /> : <PromoManagerScreen />;
+}
+
+function PublicPromosScreen() {
   const [promos, setPromos] = useState<PromoDto[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);

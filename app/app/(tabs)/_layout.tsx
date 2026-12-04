@@ -1,8 +1,35 @@
+import { useEffect, useState } from 'react';
 import { SymbolView } from 'expo-symbols';
 import { Tabs } from 'expo-router';
+
 import { Brand } from '@/constants/Brand';
+import { obtenerMiUsuario, type UsuarioDto } from '@/src/services/api';
 
 export default function TabLayout() {
+  const [rol, setRol] = useState<UsuarioDto['rol'] | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    obtenerMiUsuario()
+      .then((usuario) => {
+        if (mounted) {
+          setRol(usuario.rol);
+        }
+      })
+      .catch(() => {
+        if (mounted) {
+          setRol(null);
+        }
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const inicioTitulo =
+    rol === 'trabajador' ? 'Escáner' : rol === 'administrador' ? 'Ventas' : 'Inicio';
+
   return (
     <Tabs
       screenOptions={{
@@ -24,14 +51,16 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Inicio',
+          title: inicioTitulo,
           tabBarIcon: ({ color }) => (
             <SymbolView
-              name={{
-                ios: 'house.fill',
-                android: 'home',
-                web: 'home',
-              }}
+              name={
+                rol === 'trabajador'
+                  ? { ios: 'qrcode.viewfinder', android: 'qr_code_scanner', web: 'qr_code_scanner' }
+                  : rol === 'administrador'
+                    ? { ios: 'chart.bar.fill', android: 'bar_chart', web: 'bar_chart' }
+                    : { ios: 'house.fill', android: 'home', web: 'home' }
+              }
               tintColor={color}
               size={21}
             />
@@ -41,7 +70,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="two"
         options={{
-          title: 'Promos',
+          title: rol === null || rol === 'socio' ? 'Promos' : 'Gestión',
           tabBarIcon: ({ color }) => (
             <SymbolView
               name={{

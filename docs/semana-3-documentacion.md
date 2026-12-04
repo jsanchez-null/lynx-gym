@@ -116,6 +116,7 @@ El alcance viene de [docs/cronograma.md](cronograma.md). El contrato compartido 
 - **Responsable:** Paul Urías Sámano.
 - Se creó `backend/Api/Controllers/DuenoController.cs` con 1 endpoint:
   - `GET /api/dueno/ventas?periodo=dia|semana|mes`: devuelve `ApiResponse<VentasResumenDto>` con el total de ventas del periodo, membresías activas y socios dentro.
+- Este endpoint es la única ruta de resumen del dueño; no se mantiene un `GET /api/dueno/resumen` duplicado.
 - Se creó `backend/Api/Services/DuenoService.cs` con la interfaz `IDuenoService` y la implementación `DuenoService`:
   - `GetResumenAsync(periodo)`: consulta `IPagoRepository.GetTotalAsync(periodo)` para el monto total, `IMembresiaRepository.CountActivasAsync()` para membresías activas e `IAccesosRepository.CountActivosAsync()` para socios dentro.
 - **Dependencias:** requiere `IPagoRepository` (pendiente de implementación para SQL Server), `IMembresiaRepository` y `IAccesosRepository`.

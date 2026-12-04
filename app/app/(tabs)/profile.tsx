@@ -76,7 +76,7 @@ export default function PerfilScreen() {
 
     try {
       await cerrarSesion();
-      router.replace('/');
+      router.replace('/login');
     } catch (logoutError) {
       setErrorUsuario(obtenerMensajeError(logoutError));
     } finally {

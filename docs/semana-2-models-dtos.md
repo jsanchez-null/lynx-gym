@@ -213,7 +213,8 @@ public class AccesoDto
 // GET /api/aforo (RF05) -> ApiResponse<int> con el conteo.
 // GET /api/accesos/activos (RF05, RF08) -> ApiResponse<List<AccesoDto>> con salida nula.
 
-// GET /api/dueno/ventas?periodo=mes y GET /api/dueno/resumen (RF12, administrador)
+// GET /api/dueno/ventas?periodo=dia|semana|mes (RF12, administrador).
+// Esta ruta devuelve ventas del periodo, membresías activas y socios dentro.
 public class VentasResumenDto
 {
     public decimal Total { get; set; }

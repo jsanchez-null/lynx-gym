@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import {
   ActivityIndicator,
   Pressable,
@@ -16,7 +17,71 @@ import {
   obtenerAforo,
   obtenerMensajeError,
   obtenerMiMembresia,
+  obtenerMiUsuario,
+  type UsuarioDto,
 } from '@/src/services/api';
+import OwnerDashboardScreen from '@/src/screens/OwnerDashboardScreen';
+import ScannerScreen from '@/src/screens/ScannerScreen';
+
+export default function HomeScreen() {
+  const [rol, setRol] = useState<UsuarioDto['rol'] | null>(null);
+  const [errorRol, setErrorRol] = useState<string | null>(null);
+  const [cargandoRol, setCargandoRol] = useState(true);
+
+  const cargarRol = useCallback(async () => {
+    setCargandoRol(true);
+    setErrorRol(null);
+    try {
+      const usuario = await obtenerMiUsuario();
+      setRol(usuario.rol);
+    } catch (requestError) {
+      setErrorRol(obtenerMensajeError(requestError));
+    } finally {
+      setCargandoRol(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void cargarRol();
+  }, [cargarRol]);
+
+  if (cargandoRol) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <View style={styles.roleState}>
+          <ActivityIndicator color={Brand.gold} />
+          <Text style={styles.roleStateText}>Cargando tu espacio...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (errorRol || !rol) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <View style={styles.roleState}>
+          <Text style={styles.roleErrorTitle}>No pudimos validar tu sesión</Text>
+          <Text style={styles.roleStateText}>
+            {errorRol ?? 'No se encontró el rol de tu cuenta.'}
+          </Text>
+          <Pressable onPress={() => void cargarRol()} style={styles.secondaryButton}>
+            <Text style={styles.secondaryButtonText}>Intentar de nuevo</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (rol === 'trabajador') {
+    return <ScannerScreen />;
+  }
+
+  if (rol === 'administrador') {
+    return <OwnerDashboardScreen />;
+  }
+
+  return <SocioMembershipScreen />;
+}
 
 function formatDate(value: string): string {
   const date = new Date(value);
@@ -31,7 +96,7 @@ function formatDate(value: string): string {
   });
 }
 
-export default function MembresiaScreen() {
+function SocioMembershipScreen() {
   const [membresia, setMembresia] = useState<MembresiaDto | null>(null);
   const [aforo, setAforo] = useState<number | null>(null);
   const [errorMembresia, setErrorMembresia] = useState<string | null>(null);
@@ -63,9 +128,29 @@ export default function MembresiaScreen() {
     setCargando(false);
   }, []);
 
+  const actualizarAforo = useCallback(async () => {
+    try {
+      setAforo(await obtenerAforo());
+      setErrorAforo(null);
+    } catch (requestError) {
+      setErrorAforo(obtenerMensajeError(requestError));
+    }
+  }, []);
+
   useEffect(() => {
     void cargarDatos();
   }, [cargarDatos]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void actualizarAforo();
+      const intervalId = setInterval(() => {
+        void actualizarAforo();
+      }, 15000);
+
+      return () => clearInterval(intervalId);
+    }, [actualizarAforo]),
+  );
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -448,5 +533,25 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
+  },
+  roleState: {
+    alignItems: 'center',
+    flex: 1,
+    justifyContent: 'center',
+    padding: 26,
+  },
+  roleStateText: {
+    color: Brand.muted,
+    fontFamily: 'Inter_400Regular',
+    fontSize: 12,
+    lineHeight: 18,
+    marginTop: 10,
+    textAlign: 'center',
+  },
+  roleErrorTitle: {
+    color: Brand.text,
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 15,
+    textAlign: 'center',
   },
 });
