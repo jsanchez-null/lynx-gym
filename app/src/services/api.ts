@@ -253,6 +253,40 @@ export async function obtenerVentasResumen(
   return unwrapResponse(response);
 }
 
+export interface SocioResumenDto {
+  id: number;
+  nombre: string;
+  correo: string;
+  telefono: string | null;
+  tipoMembresia: string | null;
+  estadoMembresia: string | null;
+  fechaFin: string | null;
+}
+
+export interface UltimoPagoDto {
+  id: number;
+  monto: number;
+  fechaPago: string;
+  metodo: string;
+}
+
+export interface SocioDetalleDto {
+  usuario: UsuarioDto;
+  membresia: MembresiaDto | null;
+  ultimoPago: UltimoPagoDto | null;
+  ultimosAccesos: AccesoDto[];
+}
+
+export async function obtenerSociosResumen(): Promise<SocioResumenDto[]> {
+  const response = await api.get<ApiResponse<SocioResumenDto[]>>('/api/usuarios/socios');
+  return unwrapResponse(response);
+}
+
+export async function obtenerDetalleSocio(id: number): Promise<SocioDetalleDto> {
+  const response = await api.get<ApiResponse<SocioDetalleDto>>(`/api/usuarios/socios/${id}`);
+  return unwrapResponse(response);
+}
+
 export function obtenerMensajeError(error: unknown): string {
   if (axios.isAxiosError<ApiResponse<unknown>>(error)) {
     const apiError = error.response?.data?.error;

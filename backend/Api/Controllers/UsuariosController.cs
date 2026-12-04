@@ -38,4 +38,20 @@ public class UsuariosController : ControllerBase
         var usuario = await _usuarioService.ObtenerPorIdAsync(usuarioId);
         return Ok(ApiResponse<UsuarioDto>.Success(usuario));
     }
+
+    [HttpGet("socios")]
+    [Authorize(Roles = "trabajador,administrador")]
+    public async Task<ActionResult<ApiResponse<List<SocioResumenDto>>>> ObtenerSocios()
+    {
+        var socios = await _usuarioService.ObtenerSociosResumenAsync();
+        return Ok(ApiResponse<List<SocioResumenDto>>.Success(socios));
+    }
+
+    [HttpGet("socios/{id:int}")]
+    [Authorize(Roles = "trabajador,administrador")]
+    public async Task<ActionResult<ApiResponse<SocioDetalleDto>>> ObtenerDetalleSocio(int id)
+    {
+        var detalle = await _usuarioService.ObtenerDetalleSocioAsync(id);
+        return Ok(ApiResponse<SocioDetalleDto>.Success(detalle));
+    }
 }

@@ -73,6 +73,19 @@ public class InMemoryMembresiaRepository : IMembresiaRepository, IPagoRepository
         }
     }
 
+    public Task<Pago?> GetUltimoPagoPorMembresiaAsync(int membresiaId)
+    {
+        lock (_lock)
+        {
+            var pago = _pagos
+                .Where(p => p.MembresiaId == membresiaId)
+                .OrderByDescending(p => p.FechaPago)
+                .ThenByDescending(p => p.Id)
+                .FirstOrDefault();
+            return Task.FromResult(pago);
+        }
+    }
+
     public Task<string?> GetPromoTituloByIdAsync(int promoId)
     {
         string? titulo = promoId switch

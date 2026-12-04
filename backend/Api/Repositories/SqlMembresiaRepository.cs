@@ -124,6 +124,37 @@ public class SqlMembresiaRepository : IMembresiaRepository, IPagoRepository
         return Convert.ToDecimal(await cmd.ExecuteScalarAsync());
     }
 
+    public async Task<Pago?> GetUltimoPagoPorMembresiaAsync(int membresiaId)
+    {
+        const string sql = """
+            SELECT TOP (1) Id, MembresiaId, Monto, FechaPago, Metodo, RegistradoPor
+            FROM Pagos
+            WHERE MembresiaId = @MembresiaId
+            ORDER BY FechaPago DESC, Id DESC;
+            """;
+
+        await using var conn = new SqlConnection(_connectionString);
+        await using var cmd = new SqlCommand(sql, conn);
+        cmd.Parameters.Add("@MembresiaId", SqlDbType.Int).Value = membresiaId;
+
+        await conn.OpenAsync();
+        await using var reader = await cmd.ExecuteReaderAsync();
+        if (!await reader.ReadAsync())
+        {
+            return null;
+        }
+
+        return new Pago
+        {
+            Id = reader.GetInt32(0),
+            MembresiaId = reader.GetInt32(1),
+            Monto = reader.GetDecimal(2),
+            FechaPago = DateOnly.FromDateTime(reader.GetDateTime(3)),
+            Metodo = reader.GetString(4),
+            RegistradoPor = reader.GetInt32(5)
+        };
+    }
+
     public async Task<string?> GetPromoTituloByIdAsync(int promoId)
     {
         const string sql = "SELECT Titulo FROM Promos WHERE Id = @PromoId;";

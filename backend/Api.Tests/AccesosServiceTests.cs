@@ -68,6 +68,9 @@ public class FakeAccesosRepository : IAccesosRepository
 
     public Task<List<Acceso>> GetActivosAsync() => Task.FromResult(_accesos.FindAll(a => a.FechaHoraSalida == null));
 
+    public Task<List<Acceso>> GetUltimosPorMembresiaAsync(int membresiaId, int limite = 10) =>
+        Task.FromResult(_accesos.FindAll(a => a.MembresiaId == membresiaId));
+
     public Task<int> GetAforoAsync() => Task.FromResult(_accesos.FindAll(a => a.FechaHoraSalida == null).Count);
 
     public Task<int> CountActivosAsync() => GetAforoAsync();

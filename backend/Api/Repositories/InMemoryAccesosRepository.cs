@@ -64,6 +64,18 @@ public class InMemoryAccesosRepository : IAccesosRepository
         }
     }
 
+    public Task<List<Acceso>> GetUltimosPorMembresiaAsync(int membresiaId, int limite = 10)
+    {
+        lock (_lock)
+        {
+            return Task.FromResult(_accesos
+                .Where(acceso => acceso.MembresiaId == membresiaId)
+                .OrderByDescending(acceso => acceso.FechaHoraEntrada)
+                .Take(limite)
+                .ToList());
+        }
+    }
+
     public Task<int> GetAforoAsync()
     {
         lock (_lock)

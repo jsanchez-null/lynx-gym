@@ -62,6 +62,17 @@ public class InMemoryUsuarioRepository : IUsuarioRepository
         }
     }
 
+    public Task<List<Usuario>> GetSociosAsync()
+    {
+        lock (_lock)
+        {
+            return Task.FromResult(_usuarios
+                .Where(u => u.Rol.Equals("socio", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(u => u.Nombre)
+                .ToList());
+        }
+    }
+
     public Task<Usuario> CreateAsync(Usuario usuario)
     {
         lock (_lock)

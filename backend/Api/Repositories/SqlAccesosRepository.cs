@@ -131,6 +131,30 @@ public class SqlAccesosRepository : IAccesosRepository
         return accesos;
     }
 
+    public async Task<List<Acceso>> GetUltimosPorMembresiaAsync(int membresiaId, int limite = 10)
+    {
+        const string sql = """
+            SELECT TOP (@Limite) Id, MembresiaId, FechaHoraEntrada, FechaHoraSalida
+            FROM dbo.Accesos
+            WHERE MembresiaId = @MembresiaId
+            ORDER BY FechaHoraEntrada DESC;
+            """;
+
+        await using var connection = new SqlConnection(_connectionString);
+        await using var command = new SqlCommand(sql, connection);
+        command.Parameters.Add("@Limite", SqlDbType.Int).Value = limite;
+        command.Parameters.Add("@MembresiaId", SqlDbType.Int).Value = membresiaId;
+        await connection.OpenAsync();
+        await using var reader = await command.ExecuteReaderAsync();
+        var accesos = new List<Acceso>();
+        while (await reader.ReadAsync())
+        {
+            accesos.Add(ReadAcceso(reader));
+        }
+
+        return accesos;
+    }
+
     public async Task<int> GetAforoAsync()
     {
         const string sql = "SELECT COUNT(*) FROM dbo.Accesos WHERE FechaHoraSalida IS NULL;";

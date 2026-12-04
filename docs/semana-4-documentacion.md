@@ -58,12 +58,34 @@ La responsabilidad asignada a Erika se conserva; este registro distingue su resp
   - Se aplicó la migración `backend/Database/migrations/20261130_add_pricing_and_payment_methods.sql` y `backend/Database/seed.sql`.
   - Se verificaron las 6 tablas (`Accesos`, `Membresias`, `Pagos`, `PreciosMembresia`, `Promos`, `Usuarios`), los 3 usuarios base (`admin@lynxgym.com`, `trabajador@lynxgym.com`, `socio@lynxgym.com`), los 3 precios base en `PreciosMembresia`, el índice único filtrado `UX_Accesos_Membresia_Activo` y la restricción `CK_Pagos_Metodo` (4 métodos: `efectivo`, `credito`, `debito`, `transferencia`).
 
+## 3.6 Avance de backend — Lista y detalle administrativo de socios (José Carlos) — 4 dic 2026
+
+- **Responsable:** José Carlos Sánchez Castro.
+- Se definieron los contratos en `backend/Api/Models/DTOs/AdminSocioDtos.cs`: `SocioResumenDto`, `UltimoPagoDto` y `SocioDetalleDto` (membresía, último pago y últimos accesos).
+- Se ampliaron los repositorios (`IUsuarioRepository`, `IPagoRepository`, `IAccesosRepository` y sus implementaciones `InMemory` y `Sql`) con `GetSociosAsync()`, `GetUltimoPagoPorMembresiaAsync()` y `GetUltimosPorMembresiaAsync()`.
+- Se implementaron `ObtenerSociosResumenAsync()` y `ObtenerDetalleSocioAsync(int usuarioId)` en `UsuarioService.cs` y se expusieron en `UsuariosController.cs` (`GET /api/usuarios/socios` y `GET /api/usuarios/socios/{id}`) protegidos para `trabajador,administrador`.
+- Se agregaron pruebas unitarias en `backend/Api.Tests/Week4AdminSociosTests.cs`.
+
+## 3.7 Avance de frontend — Pantalla de usuarios y detalle de socio (Erika Daniela) — 4 dic 2026
+
+- **Responsable:** Erika Daniela Verdugo Rodríguez.
+- Se agregaron `SocioResumenDto`, `UltimoPagoDto`, `SocioDetalleDto`, `obtenerSociosResumen()` y `obtenerDetalleSocio(id)` en `app/src/services/api.ts`.
+- Se creó `app/app/users.tsx`: lista de socios con buscador por nombre o correo, estado de membresía y navegación hacia el detalle.
+- Se creó `app/app/member-detail.tsx`: detalle completo del socio con datos de usuario, plan de membresía, promo o "Sin promo", vigencia, último pago y últimos accesos.
+- Verificación TypeScript en `app/`: `tsc --noEmit` ejecutado con 0 errores.
+
+## 3.8 Verificación integral y SQL Server (Paul) — 4 dic 2026
+
+- **Responsable:** Paul Urías Sámano.
+- Se insertaron registros de prueba persistidos en `(localdb)\MSSQLLocalDB` (`LynxGym`): 1 promoción vigente (`Promo de bienvenida`), membresía activa para `Alex Socio` (`LYNX-3-DEMOQR01`) y su pago registrado en `Pagos`.
+- `dotnet test backend/Api.Tests --verbosity normal`: **25 pruebas totales, 25 correctas, 0 fallidas**.
+
 ## 4. Pendientes de Semana 4
 
-- Coordinar con José Carlos los endpoints y DTOs que requiere la lista y el detalle administrativo de socios (membresía, último pago y accesos).
-- Completar la pantalla de usuarios y la navegación hacia el detalle de socio, en cuanto estén disponibles esos contratos de API.
-- Probar los flujos con datos persistidos en SQL Server una vez que haya registros de prueba para membresías, pagos, promociones y accesos.
-- Actualizar este documento conforme se complete la integración y las pruebas.
+- [x] Coordinar con José Carlos los endpoints y DTOs que requiere la lista y el detalle administrativo de socios (membresía, último pago y accesos).
+- [x] Completar la pantalla de usuarios y la navegación hacia el detalle de socio, en cuanto estén disponibles esos contratos de API.
+- [x] Probar los flujos con datos persistidos en SQL Server una vez que haya registros de prueba para membresías, pagos, promociones y accesos.
+- [x] Actualizar este documento conforme se complete la integración y las pruebas.
 
 ## Fuentes
 

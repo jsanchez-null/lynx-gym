@@ -11,6 +11,7 @@ public interface IAccesosRepository
     Task UpdateAsync(Acceso acceso);
     Task<Membresia?> GetMembresiaByQrAsync(string codigoQr);
     Task<List<Acceso>> GetActivosAsync();
+    Task<List<Acceso>> GetUltimosPorMembresiaAsync(int membresiaId, int limite = 10);
     Task<int> GetAforoAsync();
     Task<int> CountActivosAsync();
 }

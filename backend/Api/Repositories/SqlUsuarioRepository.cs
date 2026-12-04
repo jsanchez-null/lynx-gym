@@ -51,6 +51,28 @@ public class SqlUsuarioRepository : IUsuarioRepository
         return await reader.ReadAsync() ? MapUsuario(reader) : null;
     }
 
+    public async Task<List<Usuario>> GetSociosAsync()
+    {
+        const string sql = """
+            SELECT Id, Nombre, Correo, ContrasenaHash, Rol, Telefono, CreadoEn
+            FROM Usuarios
+            WHERE Rol = 'socio'
+            ORDER BY Nombre ASC;
+            """;
+
+        await using var conn = new SqlConnection(_connectionString);
+        await using var cmd = new SqlCommand(sql, conn);
+        await conn.OpenAsync();
+        await using var reader = await cmd.ExecuteReaderAsync();
+        var socios = new List<Usuario>();
+        while (await reader.ReadAsync())
+        {
+            socios.Add(MapUsuario(reader));
+        }
+
+        return socios;
+    }
+
     public async Task<Usuario> CreateAsync(Usuario usuario)
     {
         const string sql = """
