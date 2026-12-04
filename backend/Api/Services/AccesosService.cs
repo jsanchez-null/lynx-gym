@@ -23,10 +23,27 @@ public class AccesosService : IAccesosService
 
     public async Task<ApiResponse<AccesoDto>> CheckInAsync(string codigoQr)
     {
-        var membresia = await _repo.GetMembresiaByQrAsync(codigoQr);
+        var qr = codigoQr?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(qr))
+        {
+            return ApiResponse<AccesoDto>.Fail("El código QR es obligatorio.");
+        }
+
+        var membresia = await _repo.GetMembresiaByQrAsync(qr);
         if (membresia is null)
         {
             return ApiResponse<AccesoDto>.Fail("Código QR no encontrado.");
+        }
+
+        var hoy = DateOnly.FromDateTime(DateTime.Today);
+        if (!string.Equals(membresia.Estado, "activa", StringComparison.OrdinalIgnoreCase))
+        {
+            return ApiResponse<AccesoDto>.Fail($"La membresía no está activa (estado: {membresia.Estado}).");
+        }
+
+        if (membresia.FechaFin < hoy)
+        {
+            return ApiResponse<AccesoDto>.Fail("La membresía está vencida.");
         }
 
         var activos = await _repo.GetActivosAsync();
@@ -54,7 +71,13 @@ public class AccesosService : IAccesosService
 
     public async Task<ApiResponse<AccesoDto>> CheckOutAsync(string codigoQr)
     {
-        var membresia = await _repo.GetMembresiaByQrAsync(codigoQr);
+        var qr = codigoQr?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(qr))
+        {
+            return ApiResponse<AccesoDto>.Fail("El código QR es obligatorio.");
+        }
+
+        var membresia = await _repo.GetMembresiaByQrAsync(qr);
         if (membresia is null)
         {
             return ApiResponse<AccesoDto>.Fail("Código QR no encontrado.");

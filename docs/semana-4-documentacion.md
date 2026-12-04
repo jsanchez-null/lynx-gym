@@ -41,6 +41,23 @@ La responsabilidad asignada a Erika se conserva; este registro distingue su resp
 - El usuario confirmó una prueba completa en su teléfono con Expo Go: escaneo y registro de entrada/salida, actualización del aforo, cierre de sesión, registro de socio y panel del administrador; todo funcionó con cuentas y datos de demostración en memoria.
 - La base SQL local no tiene registros de membresías, accesos, promociones o pagos, por lo que la prueba de punta a punta contra datos persistidos en SQL Server sigue pendiente.
 
+## 3.5 Avance de backend y base de datos (Paul) — 4 dic 2026
+
+- **Responsable:** Paul Urías Sámano.
+- **Validaciones de negocio en Accesos (`backend/Api/Services/AccesosService.cs`):**
+  - Se agregó validación de estado y vigencia de la membresía en `CheckInAsync`: ahora rechaza el acceso si la membresía no está `"activa"` (por ejemplo, `"suspendida"`) o si `FechaFin < hoy` (membresía vencida), además de validar que el código QR no venga vacío y normalizar espacios en `CheckInAsync` y `CheckOutAsync`.
+- **Robustez en Promos y Panel del Dueño:**
+  - `backend/Api/Services/PromosService.cs`: se normalizaron con `Trim()` los campos `Titulo` y `Descripcion` al crear/actualizar promociones, y se agregó manejo de error `SqlException` (`547`, restricción de llave foránea) en `EliminarAsync` para devolver un mensaje claro cuando una promoción está asignada a una membresía existente en lugar de un error 500.
+  - `backend/Api/Controllers/DuenoController.cs`: se estableció `"mes"` como valor por defecto y normalización en el parámetro de consulta `periodo` en `GET /api/dueno/ventas`.
+- **Pruebas unitarias (`backend/Api.Tests/`):**
+  - `AccesosServiceTests.cs`: se actualizó `FakeAccesosRepository` con membresías activa, vencida y suspendida, y se agregaron pruebas para rechazar check-in con membresía vencida, suspendida y check-out sin acceso activo.
+  - `PromosServiceTests.cs`: se agregaron pruebas unitarias para creación, listado de vigentes, rechazo de fechas inválidas, actualización y eliminación de promociones.
+  - `DuenoServiceTests.cs`: se agregaron pruebas unitarias para `GetResumenAsync` con periodos `"dia"`, `"semana"`, `"mes"` y rechazo de periodo inválido.
+  - Resultado de `dotnet test backend/Api.Tests --no-build --verbosity normal`: **22 pruebas totales, 22 correctas, 0 fallidas**.
+- **Base de datos SQL Server (`(localdb)\MSSQLLocalDB` / `LynxGym`):**
+  - Se aplicó la migración `backend/Database/migrations/20261130_add_pricing_and_payment_methods.sql` y `backend/Database/seed.sql`.
+  - Se verificaron las 6 tablas (`Accesos`, `Membresias`, `Pagos`, `PreciosMembresia`, `Promos`, `Usuarios`), los 3 usuarios base (`admin@lynxgym.com`, `trabajador@lynxgym.com`, `socio@lynxgym.com`), los 3 precios base en `PreciosMembresia`, el índice único filtrado `UX_Accesos_Membresia_Activo` y la restricción `CK_Pagos_Metodo` (4 métodos: `efectivo`, `credito`, `debito`, `transferencia`).
+
 ## 4. Pendientes de Semana 4
 
 - Coordinar con José Carlos los endpoints y DTOs que requiere la lista y el detalle administrativo de socios (membresía, último pago y accesos).

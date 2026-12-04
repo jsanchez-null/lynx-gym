@@ -16,8 +16,37 @@ public class FakeAccesosRepository : IAccesosRepository
 
     public FakeAccesosRepository()
     {
-        // Add a sample membresia with QR code "QR123"
-        _membresias.Add(new Membresia { Id = 1, CodigoQr = "QR123" });
+        var hoy = DateOnly.FromDateTime(DateTime.Today);
+        _membresias.Add(new Membresia
+        {
+            Id = 1,
+            UsuarioId = 3,
+            Tipo = "mensual",
+            FechaInicio = hoy.AddDays(-5),
+            FechaFin = hoy.AddDays(25),
+            Estado = "activa",
+            CodigoQr = "QR123"
+        });
+        _membresias.Add(new Membresia
+        {
+            Id = 2,
+            UsuarioId = 4,
+            Tipo = "mensual",
+            FechaInicio = hoy.AddDays(-35),
+            FechaFin = hoy.AddDays(-5),
+            Estado = "activa",
+            CodigoQr = "QR-VENCIDA"
+        });
+        _membresias.Add(new Membresia
+        {
+            Id = 3,
+            UsuarioId = 5,
+            Tipo = "anual",
+            FechaInicio = hoy.AddDays(-10),
+            FechaFin = hoy.AddDays(300),
+            Estado = "suspendida",
+            CodigoQr = "QR-SUSPENDIDA"
+        });
     }
 
     public Task AddAsync(Acceso acceso)
@@ -96,5 +125,40 @@ public class AccesosServiceTests
 
         Assert.False(duplicate.Ok);
         Assert.Equal(1, (await service.GetAforoAsync()).Data);
+    }
+
+    [Fact]
+    public async Task CheckIn_WithExpiredMembership_IsRejected()
+    {
+        var service = new AccesosService(new FakeAccesosRepository());
+
+        var response = await service.CheckInAsync("QR-VENCIDA");
+
+        Assert.False(response.Ok);
+        Assert.Null(response.Data);
+        Assert.Equal(0, (await service.GetAforoAsync()).Data);
+    }
+
+    [Fact]
+    public async Task CheckIn_WithSuspendedMembership_IsRejected()
+    {
+        var service = new AccesosService(new FakeAccesosRepository());
+
+        var response = await service.CheckInAsync("QR-SUSPENDIDA");
+
+        Assert.False(response.Ok);
+        Assert.Null(response.Data);
+        Assert.Equal(0, (await service.GetAforoAsync()).Data);
+    }
+
+    [Fact]
+    public async Task CheckOut_WithoutActiveAcceso_IsRejected()
+    {
+        var service = new AccesosService(new FakeAccesosRepository());
+
+        var response = await service.CheckOutAsync("QR123");
+
+        Assert.False(response.Ok);
+        Assert.Null(response.Data);
     }
 }

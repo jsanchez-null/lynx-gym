@@ -1,6 +1,7 @@
 using Api.Models;
 using Api.Models.DTOs;
 using Api.Repositories;
+using Microsoft.Data.SqlClient;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -48,8 +49,8 @@ public class PromosService : IPromosService
 
         var promo = new Promo
         {
-            Titulo = dto.Titulo,
-            Descripcion = dto.Descripcion,
+            Titulo = dto.Titulo.Trim(),
+            Descripcion = string.IsNullOrWhiteSpace(dto.Descripcion) ? null : dto.Descripcion.Trim(),
             Descuento = dto.Descuento,
             FechaInicio = dto.FechaInicio,
             FechaFin = dto.FechaFin,
@@ -70,8 +71,8 @@ public class PromosService : IPromosService
         var promo = await _repo.GetByIdAsync(id);
         if (promo == null)
             return ApiResponse<PromoDto>.Fail("Promo no encontrada.");
-        promo.Titulo = dto.Titulo;
-        promo.Descripcion = dto.Descripcion;
+        promo.Titulo = dto.Titulo.Trim();
+        promo.Descripcion = string.IsNullOrWhiteSpace(dto.Descripcion) ? null : dto.Descripcion.Trim();
         promo.Descuento = dto.Descuento;
         promo.FechaInicio = dto.FechaInicio;
         promo.FechaFin = dto.FechaFin;
@@ -85,7 +86,14 @@ public class PromosService : IPromosService
         var promo = await _repo.GetByIdAsync(id);
         if (promo == null)
             return ApiResponse<object>.Fail("Promo no encontrada.");
-        await _repo.DeleteAsync(id);
+        try
+        {
+            await _repo.DeleteAsync(id);
+        }
+        catch (SqlException error) when (error.Number == 547)
+        {
+            return ApiResponse<object>.Fail("No se puede eliminar la promoción porque está asignada a una o más membresías.");
+        }
         return ApiResponse<object>.Success(new { });
     }
 

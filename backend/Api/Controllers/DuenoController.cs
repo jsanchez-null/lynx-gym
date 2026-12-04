@@ -22,9 +22,10 @@ public class DuenoController : ControllerBase
 
     // GET /api/dueno/ventas?periodo=mes|semana|dia
     [HttpGet("ventas")]
-    public async Task<ActionResult<ApiResponse<VentasResumenDto>>> GetVentas([FromQuery] string periodo)
+    public async Task<ActionResult<ApiResponse<VentasResumenDto>>> GetVentas([FromQuery] string periodo = "mes")
     {
-        var result = await _service.GetResumenAsync(periodo);
+        var normalizado = (periodo ?? "mes").Trim().ToLowerInvariant();
+        var result = await _service.GetResumenAsync(normalizado);
         if (!result.Ok)
             return BadRequest(result);
         return Ok(result);
