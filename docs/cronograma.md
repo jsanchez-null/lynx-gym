@@ -86,6 +86,11 @@ Erika Daniela Verdugo Rodríguez es responsable del frontend, organizado por pan
 - **Responsable:** los tres, revisión final conjunta.
 - **Entregable:** app probada, demo lista y documento final entregado.
 
+**Retroalimentación incorporada al cierre:**
+- El socio puede consultar entradas, salidas, duración de cada visita y promedios de actividad.
+- El administrador puede crear, modificar, desactivar y eliminar planes de membresía.
+- Los registros nuevos usan la duración configurada por el plan seleccionado.
+
 ---
 
 ## Notas

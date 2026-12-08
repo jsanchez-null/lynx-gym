@@ -141,7 +141,9 @@ public class UsuarioService
                 Id = a.Id,
                 MembresiaId = a.MembresiaId,
                 FechaHoraEntrada = a.FechaHoraEntrada,
-                FechaHoraSalida = a.FechaHoraSalida
+                FechaHoraSalida = a.FechaHoraSalida,
+                DuracionMinutos = (int)Math.Max(0,
+                    (a.FechaHoraSalida ?? DateTime.UtcNow).Subtract(a.FechaHoraEntrada).TotalMinutes)
             }).ToList();
         }
 
@@ -151,6 +153,62 @@ public class UsuarioService
             Membresia = membresiaDto,
             UltimoPago = ultimoPagoDto,
             UltimosAccesos = accesosDto
+        };
+    }
+
+    public async Task<ActividadSocioDto> ObtenerActividadMiaAsync(int usuarioId)
+    {
+        var membresia = await _membresiaRepo.GetByUsuarioIdAsync(usuarioId);
+        if (membresia is null)
+        {
+            throw new ApiException(StatusCodes.Status404NotFound, "No se encontró una membresía para tu cuenta.");
+        }
+
+        var accesos = await _accesosRepo.GetUltimosPorMembresiaAsync(membresia.Id, 500);
+        var ahora = DateTime.UtcNow;
+        var hoy = ahora.Date;
+        var inicioSemana = hoy.AddDays(-(((int)ahora.DayOfWeek + 6) % 7));
+
+        var duraciones = accesos.Select(acceso =>
+        {
+            var salida = acceso.FechaHoraSalida ?? ahora;
+            return Math.Max(0, salida.Subtract(acceso.FechaHoraEntrada).TotalMinutes);
+        }).ToList();
+
+        var minutosHoy = accesos
+            .Where(acceso => acceso.FechaHoraEntrada.Date == hoy)
+            .Sum(acceso => Math.Max(0,
+                (acceso.FechaHoraSalida ?? ahora).Subtract(acceso.FechaHoraEntrada).TotalMinutes));
+
+        var minutosSemana = accesos
+            .Where(acceso => acceso.FechaHoraEntrada >= inicioSemana)
+            .Sum(acceso => Math.Max(0,
+                (acceso.FechaHoraSalida ?? ahora).Subtract(acceso.FechaHoraEntrada).TotalMinutes));
+
+        var completadas = accesos.Where(acceso => acceso.FechaHoraSalida.HasValue).ToList();
+        var visitasSemana = accesos.Count(acceso => acceso.FechaHoraEntrada >= inicioSemana);
+
+        var historial = accesos.Select(acceso => new AccesoDto
+        {
+            Id = acceso.Id,
+            MembresiaId = acceso.MembresiaId,
+            FechaHoraEntrada = acceso.FechaHoraEntrada,
+            FechaHoraSalida = acceso.FechaHoraSalida,
+            DuracionMinutos = (int)Math.Max(0,
+                (acceso.FechaHoraSalida ?? ahora).Subtract(acceso.FechaHoraEntrada).TotalMinutes)
+        }).ToList();
+
+        return new ActividadSocioDto
+        {
+            MinutosHoy = Math.Round(minutosHoy, 1),
+            MinutosSemana = Math.Round(minutosSemana, 1),
+            PromedioMinutosPorVisita = completadas.Count == 0
+                ? 0
+                : Math.Round(completadas.Average(acceso =>
+                    acceso.FechaHoraSalida!.Value.Subtract(acceso.FechaHoraEntrada).TotalMinutes), 1),
+            VisitasCompletadas = completadas.Count,
+            VisitasSemana = visitasSemana,
+            Historial = historial
         };
     }
 

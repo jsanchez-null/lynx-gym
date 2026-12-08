@@ -26,3 +26,13 @@ public class SocioDetalleDto
     public UltimoPagoDto? UltimoPago { get; set; }
     public List<AccesoDto> UltimosAccesos { get; set; } = [];
 }
+
+public class ActividadSocioDto
+{
+    public double MinutosHoy { get; set; }
+    public double MinutosSemana { get; set; }
+    public double PromedioMinutosPorVisita { get; set; }
+    public int VisitasCompletadas { get; set; }
+    public int VisitasSemana { get; set; }
+    public List<AccesoDto> Historial { get; set; } = [];
+}

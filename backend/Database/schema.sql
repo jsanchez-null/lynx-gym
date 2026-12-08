@@ -68,7 +68,7 @@ BEGIN
     CREATE TABLE dbo.Membresias (
         Id           INT IDENTITY(1,1) PRIMARY KEY,
         UsuarioId    INT           NOT NULL,
-        Tipo         NVARCHAR(20)  NOT NULL CHECK (Tipo IN ('mensual', 'anual', 'familiar')),
+        Tipo         NVARCHAR(20)  NOT NULL,
         PromoId      INT           NULL, -- NULL = sin promo aplicada
         FechaInicio  DATE          NOT NULL,
         FechaFin     DATE          NOT NULL,
@@ -146,18 +146,24 @@ GO
 IF OBJECT_ID('dbo.PreciosMembresia', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.PreciosMembresia (
-        Tipo   NVARCHAR(20)  NOT NULL PRIMARY KEY
-            CHECK (Tipo IN ('mensual', 'anual', 'familiar')),
-        Monto  DECIMAL(10, 2) NOT NULL CHECK (Monto > 0)
+        Id           INT           NOT NULL IDENTITY(1,1) PRIMARY KEY,
+        Tipo         NVARCHAR(20)  NOT NULL UNIQUE,
+        Nombre       NVARCHAR(80)  NOT NULL,
+        DuracionDias INT           NOT NULL CHECK (DuracionDias > 0),
+        Monto        DECIMAL(10,2) NOT NULL CHECK (Monto > 0),
+        Activo       BIT           NOT NULL DEFAULT 1
     );
 END
 GO
 
 IF NOT EXISTS (SELECT 1 FROM dbo.PreciosMembresia WHERE Tipo = 'mensual')
-    INSERT INTO dbo.PreciosMembresia (Tipo, Monto) VALUES ('mensual', 599.00);
+    INSERT INTO dbo.PreciosMembresia (Tipo, Nombre, DuracionDias, Monto, Activo)
+    VALUES ('mensual', 'Plan mensual', 30, 599.00, 1);
 IF NOT EXISTS (SELECT 1 FROM dbo.PreciosMembresia WHERE Tipo = 'anual')
-    INSERT INTO dbo.PreciosMembresia (Tipo, Monto) VALUES ('anual', 4599.00);
+    INSERT INTO dbo.PreciosMembresia (Tipo, Nombre, DuracionDias, Monto, Activo)
+    VALUES ('anual', 'Plan anual', 365, 4599.00, 1);
 IF NOT EXISTS (SELECT 1 FROM dbo.PreciosMembresia WHERE Tipo = 'familiar')
-    INSERT INTO dbo.PreciosMembresia (Tipo, Monto) VALUES ('familiar', 899.00);
+    INSERT INTO dbo.PreciosMembresia (Tipo, Nombre, DuracionDias, Monto, Activo)
+    VALUES ('familiar', 'Plan familiar', 30, 899.00, 1);
 GO
 

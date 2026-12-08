@@ -7,17 +7,21 @@ namespace Api.Services;
 
 public class MembresiaService
 {
-    private static readonly HashSet<string> TiposValidos = ["mensual", "anual", "familiar"];
     private static readonly HashSet<string> MetodosValidos =
         ["efectivo", "credito", "debito", "transferencia"];
 
     private readonly IMembresiaRepository _membresiaRepo;
     private readonly IUsuarioRepository _usuarioRepo;
+    private readonly IPrecioMembresiaRepository _precioRepo;
 
-    public MembresiaService(IMembresiaRepository membresiaRepo, IUsuarioRepository usuarioRepo)
+    public MembresiaService(
+        IMembresiaRepository membresiaRepo,
+        IUsuarioRepository usuarioRepo,
+        IPrecioMembresiaRepository precioRepo)
     {
         _membresiaRepo = membresiaRepo;
         _usuarioRepo = usuarioRepo;
+        _precioRepo = precioRepo;
     }
 
     public async Task<MembresiaDto> AsignarORenovarAsync(CrearMembresiaRequest request, int registradoPor)
@@ -25,7 +29,8 @@ public class MembresiaService
         var tipo = request.Tipo.Trim().ToLowerInvariant();
         var metodo = request.Metodo.Trim().ToLowerInvariant();
 
-        if (request.UsuarioId <= 0 || !TiposValidos.Contains(tipo) || !MetodosValidos.Contains(metodo) || request.Monto <= 0)
+        var plan = await _precioRepo.GetByTipoAsync(tipo);
+        if (request.UsuarioId <= 0 || plan is null || !plan.Activo || !MetodosValidos.Contains(metodo) || request.Monto <= 0)
         {
             throw new ApiException(StatusCodes.Status400BadRequest, "Datos de membresía o pago inválidos.");
         }
@@ -37,7 +42,7 @@ public class MembresiaService
         }
 
         var hoy = DateOnly.FromDateTime(DateTime.Today);
-        var fechaFin = tipo == "anual" ? hoy.AddYears(1) : hoy.AddMonths(1);
+        var fechaFin = hoy.AddDays(plan.DuracionDias);
 
         var membresia = new Membresia
         {

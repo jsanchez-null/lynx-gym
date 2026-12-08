@@ -144,4 +144,34 @@ public class Week3BusinessFlowTests
             new[] { 599m, 4599m, 899m },
             (await servicio.ObtenerAsync()).Select(precio => precio.Monto));
     }
+
+    [Fact]
+    public async Task PreciosMembresia_PermiteCrearModificarEliminarPlan()
+    {
+        var servicio = new PreciosMembresiaService(new InMemoryPrecioMembresiaRepository());
+
+        var creado = await servicio.CrearAsync(new PlanMembresiaRequest
+        {
+            Tipo = "trimestral",
+            Nombre = "Plan trimestral",
+            DuracionDias = 90,
+            Monto = 1499m,
+            Activo = true
+        });
+
+        Assert.Equal("Plan trimestral", creado.Nombre);
+
+        var actualizado = await servicio.ActualizarPlanAsync(creado.Id, new PlanMembresiaRequest
+        {
+            Tipo = "trimestral",
+            Nombre = "Plan trimestral premium",
+            DuracionDias = 92,
+            Monto = 1599m,
+            Activo = true
+        });
+
+        Assert.Equal("Plan trimestral premium", actualizado.Nombre);
+        await servicio.EliminarAsync(creado.Id);
+        Assert.DoesNotContain(await servicio.ObtenerAsync(), plan => plan.Id == creado.Id);
+    }
 }

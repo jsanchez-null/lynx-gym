@@ -113,6 +113,8 @@ public class AccesosService : IAccesosService
         Id = acceso.Id,
         MembresiaId = acceso.MembresiaId,
         FechaHoraEntrada = acceso.FechaHoraEntrada,
-        FechaHoraSalida = acceso.FechaHoraSalida
+        FechaHoraSalida = acceso.FechaHoraSalida,
+        DuracionMinutos = (int)Math.Max(0, (acceso.FechaHoraSalida ?? DateTime.UtcNow)
+            .Subtract(acceso.FechaHoraEntrada).TotalMinutes)
     };
 }

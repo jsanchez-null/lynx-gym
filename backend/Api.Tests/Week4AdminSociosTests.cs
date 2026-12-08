@@ -80,4 +80,29 @@ public class Week4AdminSociosTests
 
         Assert.Equal(StatusCodes.Status404NotFound, error.StatusCode);
     }
+
+    [Fact]
+    public async Task ObtenerActividadMia_CalculaDuracionEHistorial()
+    {
+        var usuarios = new InMemoryUsuarioRepository();
+        var membresias = new InMemoryMembresiaRepository();
+        var accesos = new InMemoryAccesosRepository(membresias);
+        var service = new UsuarioService(usuarios, membresias, membresias, accesos);
+
+        var entrada = DateTime.UtcNow.AddHours(-2);
+        await accesos.AddAsync(new Acceso
+        {
+            MembresiaId = 1,
+            FechaHoraEntrada = entrada,
+            FechaHoraSalida = entrada.AddMinutes(90)
+        });
+
+        var actividad = await service.ObtenerActividadMiaAsync(3);
+
+        Assert.Single(actividad.Historial);
+        Assert.Equal(90, actividad.Historial[0].DuracionMinutos);
+        Assert.Equal(90, actividad.PromedioMinutosPorVisita);
+        Assert.True(actividad.MinutosHoy >= 90);
+        Assert.True(actividad.MinutosSemana >= 90);
+    }
 }

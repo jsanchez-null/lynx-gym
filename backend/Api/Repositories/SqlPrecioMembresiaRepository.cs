@@ -17,59 +17,148 @@ public class SqlPrecioMembresiaRepository : IPrecioMembresiaRepository
     public async Task<IReadOnlyList<PrecioMembresia>> GetAllAsync()
     {
         const string sql = """
-            SELECT Tipo, Monto
+            SELECT Id, Tipo, Nombre, DuracionDias, Monto, Activo
             FROM dbo.PreciosMembresia
-            ORDER BY CASE Tipo
-                WHEN 'mensual' THEN 1
-                WHEN 'anual' THEN 2
-                WHEN 'familiar' THEN 3
-                ELSE 4
-            END;
+            ORDER BY Id;
             """;
+        return await ReadManyAsync(sql);
+    }
 
+    public async Task<IReadOnlyList<PrecioMembresia>> GetActivosAsync()
+    {
+        const string sql = """
+            SELECT Id, Tipo, Nombre, DuracionDias, Monto, Activo
+            FROM dbo.PreciosMembresia
+            WHERE Activo = 1
+            ORDER BY Id;
+            """;
+        return await ReadManyAsync(sql);
+    }
+
+    public async Task<PrecioMembresia?> GetByIdAsync(int id)
+    {
+        const string sql = """
+            SELECT Id, Tipo, Nombre, DuracionDias, Monto, Activo
+            FROM dbo.PreciosMembresia
+            WHERE Id = @Id;
+            """;
+        return await ReadOneAsync(sql, command => command.Parameters.Add("@Id", SqlDbType.Int).Value = id);
+    }
+
+    public async Task<PrecioMembresia?> GetByTipoAsync(string tipo)
+    {
+        const string sql = """
+            SELECT Id, Tipo, Nombre, DuracionDias, Monto, Activo
+            FROM dbo.PreciosMembresia
+            WHERE Tipo = @Tipo;
+            """;
+        return await ReadOneAsync(sql, command => command.Parameters.Add("@Tipo", SqlDbType.NVarChar, 20).Value = tipo);
+    }
+
+    public async Task<PrecioMembresia> CreateAsync(PrecioMembresia precio)
+    {
+        const string sql = """
+            INSERT INTO dbo.PreciosMembresia (Tipo, Nombre, DuracionDias, Monto, Activo)
+            OUTPUT INSERTED.Id
+            VALUES (@Tipo, @Nombre, @DuracionDias, @Monto, @Activo);
+            """;
         await using var connection = new SqlConnection(_connectionString);
         await using var command = new SqlCommand(sql, connection);
+        AddParameters(command, precio);
         await connection.OpenAsync();
-        await using var reader = await command.ExecuteReaderAsync();
+        precio.Id = Convert.ToInt32(await command.ExecuteScalarAsync());
+        return precio;
+    }
 
-        var precios = new List<PrecioMembresia>();
-        while (await reader.ReadAsync())
-        {
-            precios.Add(new PrecioMembresia
-            {
-                Tipo = reader.GetString(0),
-                Monto = reader.GetDecimal(1)
-            });
-        }
+    public async Task<PrecioMembresia?> UpdateAsync(PrecioMembresia precio)
+    {
+        const string sql = """
+            UPDATE dbo.PreciosMembresia
+            SET Tipo = @Tipo, Nombre = @Nombre, DuracionDias = @DuracionDias,
+                Monto = @Monto, Activo = @Activo
+            WHERE Id = @Id;
+            """;
+        await using var connection = new SqlConnection(_connectionString);
+        await using var command = new SqlCommand(sql, connection);
+        AddParameters(command, precio);
+        command.Parameters.Add("@Id", SqlDbType.Int).Value = precio.Id;
+        await connection.OpenAsync();
+        return await command.ExecuteNonQueryAsync() == 0 ? null : precio;
+    }
 
-        return precios;
+    public async Task<bool> DeleteAsync(int id)
+    {
+        const string sql = "DELETE FROM dbo.PreciosMembresia WHERE Id = @Id;";
+        await using var connection = new SqlConnection(_connectionString);
+        await using var command = new SqlCommand(sql, connection);
+        command.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+        await connection.OpenAsync();
+        return await command.ExecuteNonQueryAsync() > 0;
     }
 
     public async Task UpdateAllAsync(IReadOnlyList<PrecioMembresia> precios)
     {
-        const string sql = """
-            MERGE dbo.PreciosMembresia WITH (HOLDLOCK) AS target
-            USING (SELECT @Tipo AS Tipo, @Monto AS Monto) AS source
-            ON target.Tipo = source.Tipo
-            WHEN MATCHED THEN UPDATE SET Monto = source.Monto
-            WHEN NOT MATCHED THEN INSERT (Tipo, Monto) VALUES (source.Tipo, source.Monto);
-            """;
-
-        await using var connection = new SqlConnection(_connectionString);
-        await connection.OpenAsync();
-        await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync();
-
         foreach (var precio in precios)
         {
-            await using var command = new SqlCommand(sql, connection, transaction);
-            command.Parameters.Add("@Tipo", SqlDbType.NVarChar, 20).Value = precio.Tipo;
-            var monto = command.Parameters.Add("@Monto", SqlDbType.Decimal);
-            monto.Precision = 10;
-            monto.Scale = 2;
-            monto.Value = precio.Monto;
-            await command.ExecuteNonQueryAsync();
+            var existente = await GetByTipoAsync(precio.Tipo);
+            if (existente is null)
+            {
+                await CreateAsync(precio);
+            }
+            else
+            {
+                existente.Nombre = precio.Nombre;
+                existente.DuracionDias = precio.DuracionDias;
+                existente.Monto = precio.Monto;
+                existente.Activo = precio.Activo;
+                await UpdateAsync(existente);
+            }
         }
-
-        await transaction.CommitAsync();
     }
+
+    private async Task<IReadOnlyList<PrecioMembresia>> ReadManyAsync(string sql)
+    {
+        await using var connection = new SqlConnection(_connectionString);
+        await using var command = new SqlCommand(sql, connection);
+        await connection.OpenAsync();
+        await using var reader = await command.ExecuteReaderAsync();
+        var precios = new List<PrecioMembresia>();
+        while (await reader.ReadAsync())
+        {
+            precios.Add(Read(reader));
+        }
+        return precios;
+    }
+
+    private async Task<PrecioMembresia?> ReadOneAsync(string sql, Action<SqlCommand> configure)
+    {
+        await using var connection = new SqlConnection(_connectionString);
+        await using var command = new SqlCommand(sql, connection);
+        configure(command);
+        await connection.OpenAsync();
+        await using var reader = await command.ExecuteReaderAsync();
+        return await reader.ReadAsync() ? Read(reader) : null;
+    }
+
+    private static void AddParameters(SqlCommand command, PrecioMembresia precio)
+    {
+        command.Parameters.Add("@Tipo", SqlDbType.NVarChar, 20).Value = precio.Tipo;
+        command.Parameters.Add("@Nombre", SqlDbType.NVarChar, 80).Value = precio.Nombre;
+        command.Parameters.Add("@DuracionDias", SqlDbType.Int).Value = precio.DuracionDias;
+        var monto = command.Parameters.Add("@Monto", SqlDbType.Decimal);
+        monto.Precision = 10;
+        monto.Scale = 2;
+        monto.Value = precio.Monto;
+        command.Parameters.Add("@Activo", SqlDbType.Bit).Value = precio.Activo;
+    }
+
+    private static PrecioMembresia Read(SqlDataReader reader) => new()
+    {
+        Id = reader.GetInt32(0),
+        Tipo = reader.GetString(1),
+        Nombre = reader.GetString(2),
+        DuracionDias = reader.GetInt32(3),
+        Monto = reader.GetDecimal(4),
+        Activo = reader.GetBoolean(5)
+    };
 }

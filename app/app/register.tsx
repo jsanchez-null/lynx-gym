@@ -23,14 +23,7 @@ import {
   type PrecioMembresiaDto,
   type PromoDto,
   type RegistroSocioDto,
-  type TipoMembresia,
 } from '@/src/services/api';
-
-const planes: { tipo: TipoMembresia; etiqueta: string }[] = [
-  { tipo: 'mensual', etiqueta: 'Mensual' },
-  { tipo: 'anual', etiqueta: 'Anual' },
-  { tipo: 'familiar', etiqueta: 'Familiar' },
-];
 
 const metodos: { tipo: MetodoPago; etiqueta: string }[] = [
   { tipo: 'efectivo', etiqueta: 'Efectivo' },
@@ -50,7 +43,7 @@ export default function RegisterScreen() {
   const [correo, setCorreo] = useState('');
   const [contrasena, setContrasena] = useState('');
   const [telefono, setTelefono] = useState('');
-  const [tipo, setTipo] = useState<TipoMembresia>('mensual');
+  const [tipo, setTipo] = useState<string>('mensual');
   const [promoId, setPromoId] = useState<number | null>(null);
   const [metodo, setMetodo] = useState<MetodoPago>('efectivo');
   const [monto, setMonto] = useState('');
@@ -71,7 +64,11 @@ export default function RegisterScreen() {
         obtenerPromosVigentes(),
       ]);
 
-      setPrecios(preciosActuales);
+      const activos = preciosActuales.filter((plan) => plan.activo);
+      setPrecios(activos);
+      if (activos.length > 0) {
+        setTipo((actual) => activos.find((plan) => plan.tipo === actual)?.tipo ?? activos[0].tipo);
+      }
       setPromos(promociones);
     } catch (requestError) {
       setError(obtenerMensajeError(requestError));
@@ -253,7 +250,7 @@ export default function RegisterScreen() {
             <Text style={styles.sectionTitle}>Membresía</Text>
             <Text style={styles.label}>Tipo de plan</Text>
             <View style={styles.choices}>
-              {planes.map((plan) => (
+              {precios.map((plan) => (
                 <Pressable
                   accessibilityRole="radio"
                   accessibilityState={{ selected: tipo === plan.tipo }}
@@ -261,14 +258,14 @@ export default function RegisterScreen() {
                   onPress={() => setTipo(plan.tipo)}
                   style={[styles.choice, tipo === plan.tipo ? styles.choiceSelected : null]}>
                   <Text style={[styles.choiceText, tipo === plan.tipo ? styles.choiceTextSelected : null]}>
-                    {plan.etiqueta}
+                    {plan.nombre}
                   </Text>
                 </Pressable>
               ))}
             </View>
             <Text style={styles.helperText}>
               Precio base: ${precioBase?.toFixed(2) ?? '—'}
-              {tipo === 'familiar' ? ' / mes' : tipo === 'mensual' ? ' / mes' : ' / año'}
+              {` · ${precios.find((plan) => plan.tipo === tipo)?.duracionDias ?? 0} días`}
             </Text>
 
             <Text style={styles.label}>Promoción</Text>

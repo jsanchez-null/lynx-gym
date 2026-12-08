@@ -14,8 +14,10 @@ import { Brand } from '@/constants/Brand';
 import {
   cerrarSesion,
   obtenerMensajeError,
+  obtenerMiActividad,
   obtenerMiMembresia,
   obtenerMiUsuario,
+  type ActividadSocioDto,
   type MembresiaDto,
   type UsuarioDto,
 } from '@/src/services/api';
@@ -25,10 +27,31 @@ function formatDate(value: string): string {
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-
   return date.toLocaleDateString('es-MX', {
     day: 'numeric',
     month: 'short',
+  });
+}
+
+function formatDuration(minutes: number | null): string {
+  if (minutes === null) {
+    return 'En curso';
+  }
+  const hours = Math.floor(minutes / 60);
+  const rest = Math.round(minutes % 60);
+  return hours > 0 ? `${hours} h ${rest} min` : `${rest} min`;
+}
+
+function formatDateTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  return date.toLocaleString('es-MX', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
   });
 }
 
@@ -36,6 +59,7 @@ export default function PerfilScreen() {
   const router = useRouter();
   const [usuario, setUsuario] = useState<UsuarioDto | null>(null);
   const [membresia, setMembresia] = useState<MembresiaDto | null>(null);
+  const [actividad, setActividad] = useState<ActividadSocioDto | null>(null);
   const [errorUsuario, setErrorUsuario] = useState<string | null>(null);
   const [errorMembresia, setErrorMembresia] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -56,8 +80,14 @@ export default function PerfilScreen() {
         } catch (requestError) {
           setErrorMembresia(obtenerMensajeError(requestError));
         }
+        try {
+          setActividad(await obtenerMiActividad());
+        } catch {
+          setActividad(null);
+        }
       } else {
         setMembresia(null);
+        setActividad(null);
       }
     } catch (requestError) {
       setErrorUsuario(obtenerMensajeError(requestError));
@@ -171,6 +201,51 @@ export default function PerfilScreen() {
           <Text accessibilityRole="alert" style={styles.membershipError}>
             No se pudo cargar la membresía: {errorMembresia}
           </Text>
+        ) : null}
+
+        {usuario?.rol === 'socio' && actividad ? (
+          <View style={styles.activitySection}>
+            <Text style={styles.activityTitle}>Mi actividad</Text>
+            <View style={styles.activityMetrics}>
+              <View style={styles.metricCard}>
+                <Text style={styles.metricValue}>{formatDuration(actividad.minutosHoy)}</Text>
+                <Text style={styles.metricLabel}>Hoy</Text>
+              </View>
+              <View style={styles.metricCard}>
+                <Text style={styles.metricValue}>{formatDuration(actividad.minutosSemana)}</Text>
+                <Text style={styles.metricLabel}>Esta semana</Text>
+              </View>
+              <View style={styles.metricCard}>
+                <Text style={styles.metricValue}>
+                  {formatDuration(actividad.promedioMinutosPorVisita)}
+                </Text>
+                <Text style={styles.metricLabel}>Promedio por visita</Text>
+              </View>
+            </View>
+            <View style={styles.visitSummary}>
+              <Text style={styles.visitSummaryText}>
+                {actividad.visitasCompletadas} visitas completadas · {actividad.visitasSemana} esta semana
+              </Text>
+            </View>
+            {actividad.historial.slice(0, 10).map((acceso) => (
+              <View key={acceso.id} style={styles.visitRow}>
+                <View style={styles.visitInfo}>
+                  <Text style={styles.visitDate}>
+                    {formatDateTime(acceso.fechaHoraEntrada)}
+                  </Text>
+                  <Text style={styles.visitDetail}>
+                    Entrada → {acceso.fechaHoraSalida
+                      ? formatDateTime(acceso.fechaHoraSalida)
+                      : 'Dentro ahora'}
+                  </Text>
+                </View>
+                <Text style={styles.visitDuration}>{formatDuration(acceso.duracionMinutos)}</Text>
+              </View>
+            ))}
+            {actividad.historial.length === 0 ? (
+              <Text style={styles.noActivity}>Todavía no tienes visitas registradas.</Text>
+            ) : null}
+          </View>
         ) : null}
 
         {usuario && usuario.rol !== 'socio' ? (
@@ -347,6 +422,82 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_400Regular',
     fontSize: 11,
     lineHeight: 17,
+  },
+  activitySection: {
+    backgroundColor: Brand.card,
+    borderRadius: 16,
+    gap: 10,
+    padding: 16,
+  },
+  activityTitle: {
+    color: Brand.text,
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 16,
+  },
+  activityMetrics: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  metricCard: {
+    backgroundColor: Brand.deepRed,
+    borderRadius: 12,
+    flex: 1,
+    gap: 5,
+    minHeight: 78,
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  metricValue: {
+    color: Brand.gold,
+    fontFamily: 'Inter_700Bold',
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  metricLabel: {
+    color: Brand.muted,
+    fontFamily: 'Inter_500Medium',
+    fontSize: 9,
+    textAlign: 'center',
+  },
+  visitSummary: {
+    borderBottomColor: Brand.burgundy,
+    borderBottomWidth: 1,
+    paddingBottom: 8,
+  },
+  visitSummaryText: {
+    color: Brand.muted,
+    fontFamily: 'Inter_500Medium',
+    fontSize: 10,
+  },
+  visitRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 7,
+  },
+  visitInfo: {
+    flex: 1,
+    gap: 3,
+  },
+  visitDate: {
+    color: Brand.text,
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 11,
+  },
+  visitDetail: {
+    color: Brand.muted,
+    fontFamily: 'Inter_400Regular',
+    fontSize: 9,
+  },
+  visitDuration: {
+    color: Brand.gold,
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 10,
+  },
+  noActivity: {
+    color: Brand.muted,
+    fontFamily: 'Inter_400Regular',
+    fontSize: 11,
   },
   errorCard: {
     backgroundColor: Brand.card,

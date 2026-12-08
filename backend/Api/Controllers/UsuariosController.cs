@@ -54,4 +54,18 @@ public class UsuariosController : ControllerBase
         var detalle = await _usuarioService.ObtenerDetalleSocioAsync(id);
         return Ok(ApiResponse<SocioDetalleDto>.Success(detalle));
     }
+
+    [HttpGet("mia/actividad")]
+    [Authorize(Roles = "socio")]
+    public async Task<ActionResult<ApiResponse<ActividadSocioDto>>> ObtenerMiActividad()
+    {
+        var rawId = User.FindFirstValue("id") ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(rawId, out var usuarioId))
+        {
+            return Unauthorized(ApiResponse<ActividadSocioDto>.Fail("Sesión no válida. Vuelve a iniciar sesión."));
+        }
+
+        var actividad = await _usuarioService.ObtenerActividadMiaAsync(usuarioId);
+        return Ok(ApiResponse<ActividadSocioDto>.Success(actividad));
+    }
 }

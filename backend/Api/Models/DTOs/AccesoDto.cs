@@ -6,5 +6,6 @@ public class AccesoDto
     public int MembresiaId { get; set; }
     public DateTime FechaHoraEntrada { get; set; }
     public DateTime? FechaHoraSalida { get; set; }
+    public int? DuracionMinutos { get; set; }
 }
 

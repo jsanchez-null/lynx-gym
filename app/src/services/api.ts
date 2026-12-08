@@ -33,7 +33,7 @@ export interface CrearUsuarioRequest {
   telefono?: string | null;
 }
 
-export type TipoMembresia = 'mensual' | 'anual' | 'familiar';
+export type TipoMembresia = string;
 export type MetodoPago = 'efectivo' | 'credito' | 'debito' | 'transferencia';
 
 export interface CrearMembresiaRequest {
@@ -45,8 +45,20 @@ export interface CrearMembresiaRequest {
 }
 
 export interface PrecioMembresiaDto {
+  id: number;
   tipo: TipoMembresia;
+  nombre: string;
+  duracionDias: number;
   monto: number;
+  activo: boolean;
+}
+
+export interface PlanMembresiaRequest {
+  tipo: string;
+  nombre: string;
+  duracionDias: number;
+  monto: number;
+  activo: boolean;
 }
 
 export interface RegistrarSocioCompletoRequest {
@@ -102,6 +114,16 @@ export interface AccesoDto {
   membresiaId: number;
   fechaHoraEntrada: string;
   fechaHoraSalida: string | null;
+  duracionMinutos: number | null;
+}
+
+export interface ActividadSocioDto {
+  minutosHoy: number;
+  minutosSemana: number;
+  promedioMinutosPorVisita: number;
+  visitasCompletadas: number;
+  visitasSemana: number;
+  historial: AccesoDto[];
 }
 
 const api = axios.create({
@@ -182,6 +204,29 @@ export async function actualizarPreciosMembresia(
   return unwrapResponse(response);
 }
 
+export async function crearPlanMembresia(
+  request: PlanMembresiaRequest,
+): Promise<PrecioMembresiaDto> {
+  const response = await api.post<ApiResponse<PrecioMembresiaDto>>('/api/precios', request);
+  return unwrapResponse(response);
+}
+
+export async function actualizarPlanMembresia(
+  id: number,
+  request: PlanMembresiaRequest,
+): Promise<PrecioMembresiaDto> {
+  const response = await api.put<ApiResponse<PrecioMembresiaDto>>(
+    `/api/precios/${id}`,
+    request,
+  );
+  return unwrapResponse(response);
+}
+
+export async function eliminarPlanMembresia(id: number): Promise<void> {
+  const response = await api.delete<ApiResponse<object>>(`/api/precios/${id}`);
+  unwrapResponse(response);
+}
+
 export async function obtenerMiUsuario(): Promise<UsuarioDto> {
   const response = await api.get<ApiResponse<UsuarioDto>>('/api/usuarios/mia');
   return unwrapResponse(response);
@@ -199,6 +244,13 @@ export async function asignarMembresia(
 
 export async function obtenerMiMembresia(): Promise<MembresiaDto> {
   const response = await api.get<ApiResponse<MembresiaDto>>('/api/membresias/mia');
+  return unwrapResponse(response);
+}
+
+export async function obtenerMiActividad(): Promise<ActividadSocioDto> {
+  const response = await api.get<ApiResponse<ActividadSocioDto>>(
+    '/api/usuarios/mia/actividad',
+  );
   return unwrapResponse(response);
 }
 
