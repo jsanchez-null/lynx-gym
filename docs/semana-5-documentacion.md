@@ -1,7 +1,7 @@
 # Lynx Gym — Documentación Semana 5
 
-**Equipo:** LYNXWARE  
-**Materia:** Programación de Dispositivos Móviles J303  
+**Equipo:** LYNXWARE
+**Materia:** Programación de Dispositivos Móviles J303
 **Objetivo:** Cierre final, mejoras solicitadas por el profesor y entrega.
 
 ## Cambios incorporados
