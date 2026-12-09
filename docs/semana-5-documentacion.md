@@ -68,13 +68,19 @@ Configuración comprobada localmente:
 - Base de datos: `LynxGym`
 - Tablas: `Usuarios`, `Promos`, `Membresias`, `Accesos`, `Pagos`, `PreciosMembresia`
 
+### Código QR visible para ingreso manual
+
+En la pantalla **Mi Membresía** (`app/app/(tabs)/index.tsx`) se agregó el texto seleccionable de `membresia.codigoQr` debajo del gráfico QR para que el socio o el trabajador en recepción pueda leerlo e ingresarlo manualmente cuando sea necesario.
+
 ## Validación
 
 - Backend compilado sin errores.
-- Aplicación validada sin errores de TypeScript.
-- 27 pruebas backend aprobadas.
-- Esquema y migración aplicados en SQL Server LocalDB.
+- Aplicación validada sin errores de TypeScript (`tsc --noEmit`: 0 errores).
+- Exportación de bundle Android (`npx expo export --platform android`): 1,851 módulos empaquetados sin errores.
+- 27 pruebas backend aprobadas (`dotnet test backend/Api.Tests`).
+- Esquema y migración `20261208_dynamic_membership_plans.sql` aplicados en SQL Server LocalDB (`LynxGym`).
 - Datos iniciales preparados para mensual, anual y familiar.
+- Prueba de punta a punta contra API (`http://0.0.0.0:5222`) + SQL Server verificada para los 3 roles (`socio`, `trabajador`, `administrador`) y prueba en vivo en dispositivo físico con Expo Go.
 
 ## Pendiente para demostración
 

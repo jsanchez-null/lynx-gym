@@ -218,6 +218,9 @@ function SocioMembershipScreen() {
                 <Text style={styles.qrUnavailable}>Código QR no disponible.</Text>
               )}
             </View>
+            {membresia.codigoQr.trim() ? (
+              <Text selectable style={styles.qrCodeText}>{membresia.codigoQr}</Text>
+            ) : null}
             <Text style={styles.qrHint}>Presenta este código en recepción</Text>
 
             <View style={styles.cardDivider} />
@@ -397,11 +400,19 @@ const styles = StyleSheet.create({
     padding: 20,
     textAlign: 'center',
   },
+  qrCodeText: {
+    color: Brand.text,
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 13,
+    letterSpacing: 1,
+    marginTop: 12,
+    textAlign: 'center',
+  },
   qrHint: {
     color: Brand.muted,
     fontFamily: 'Inter_400Regular',
     fontSize: 10,
-    marginTop: 10,
+    marginTop: 6,
     textAlign: 'center',
   },
   cardDivider: {
